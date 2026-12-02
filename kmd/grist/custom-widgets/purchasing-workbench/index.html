@@ -1,0 +1,1380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Purchasing Workbench</title>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<style>
+input,select,textarea{color:#111827}
+input::placeholder,textarea::placeholder{color:#9ca3af}
+input:disabled,select:disabled{color:#4b5563;background:#f8fafc}
+input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+input[type=number]{-moz-appearance:textfield}
+</style>
+</head>
+<body class="bg-emerald-50 text-emerald-950 p-4" style="font-family:ui-sans-serif,system-ui,sans-serif;">
+  <div class="max-w-6xl mx-auto">
+    <div class="flex items-center justify-between mb-4">
+      <h1 class="text-xl font-extrabold tracking-tight text-emerald-800">📦 Purchasing Workbench</h1>
+      <span id="who" class="text-xs font-bold bg-white border border-emerald-200 rounded-full px-3 py-1 text-emerald-700">…</span>
+    </div>
+
+    <!-- PO picker -->
+    <div class="flex items-center gap-2 mb-4 flex-wrap">
+      <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">Purchase Order</span>
+      <div class="relative">
+        <input id="poSearch" type="text" autocomplete="off" placeholder="Search PO ID…"
+               class="w-64 border border-emerald-200 rounded-lg px-2 py-1.5 text-sm bg-white text-emerald-900 pr-7">
+        <button id="poSearchClear" class="absolute right-1 top-1/2 -translate-y-1/2 h-5 w-5 rounded text-emerald-500 hover:text-emerald-800 hidden" title="Clear">×</button>
+      </div>
+      <select id="poStatus" class="border border-emerald-200 rounded-lg px-2 py-1.5 text-xs bg-white text-emerald-900">
+        <option value="Posted">Posted</option><option value="">Any status</option>
+        <option value="Draft">Draft</option><option value="Canceled">Canceled</option>
+      </select>
+      <select id="poVendor" class="max-w-[200px] border border-emerald-200 rounded-lg px-2 py-1.5 text-xs bg-white text-emerald-900"></select>
+      <select id="poCustomer" class="max-w-[200px] border border-emerald-200 rounded-lg px-2 py-1.5 text-xs bg-white text-emerald-900"></select>
+      <select id="poBills" class="border border-emerald-200 rounded-lg px-2 py-1.5 text-xs bg-white text-emerald-900" title="Bills">
+        <option value="">Bills: any</option><option value="yes">has bills</option><option value="no">no bills</option>
+      </select>
+      <span id="poChip" class="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-full px-2.5 py-1"></span>
+    </div>
+
+    <!-- list of purchase orders -->
+    <div id="poListWrap">
+      <div id="poCards"></div>
+    </div>
+
+    <section class="bg-white rounded-xl border border-emerald-200 p-4 hidden" id="detail">
+      <div id="poPanel" class="hidden">
+        <div class="flex items-center justify-between mb-3 gap-3 flex-wrap">
+          <div class="flex items-center gap-2 min-w-0">
+            <button id="poBack" class="text-xs font-extrabold text-emerald-800 bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 rounded-lg px-2.5 py-1 whitespace-nowrap">← Back to list</button>
+            <div id="poTitle" class="font-extrabold text-emerald-900 text-lg truncate">—</div>
+          </div>
+          <div id="poTags" class="flex items-center gap-2"></div>
+        </div>
+        <div id="msg" class="mb-2" style="display:none"></div>
+
+        <div class="flex items-center gap-1 mb-3 border-b border-emerald-200" id="tabBar">
+          <button data-tab="po"    class="tabbtn px-3 py-1.5 text-xs font-extrabold rounded-t-lg">1 · PO</button>
+          <button data-tab="bills" class="tabbtn px-3 py-1.5 text-xs font-extrabold rounded-t-lg">2 · Bills</button>
+        </div>
+
+        <!-- 1 · PO -->
+        <div id="tab-po">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">1 · Purchase Order</span>
+          </div>
+          <div id="poForm" class="mb-4"></div>
+
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700" id="itemsLabel">2 · Items (vendor side)</span>
+            <div class="flex items-center gap-2">
+              <span id="itemsCur" class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5"></span>
+              <button id="btnSaveItems" class="text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg px-3 py-1 hidden">Save items</button>
+            </div>
+          </div>
+          <table class="w-full text-xs border-collapse" id="itemTbl">
+            <thead><tr class="text-emerald-700 border-b-2 border-emerald-200">
+              <th class="text-left py-1">Product</th>
+              <th class="text-left" style="width:64px">UOM</th>
+              <th class="text-right" style="width:80px">Order Qty</th>
+              <th class="text-right" style="width:80px">Real Qty</th>
+              <th class="text-right pr-3" style="width:120px">Ven U-Prc</th>
+              <th class="text-right pr-1" style="width:110px">Ven Amt</th>
+            </tr></thead>
+            <tbody id="itemRows"></tbody>
+          </table>
+
+          <div class="flex items-center justify-between mb-1 mt-3">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700" id="addonsLabel">3 · PO Addons (vendor side)</span>
+            <button id="btnSaveAddons" class="text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg px-3 py-1 hidden">Save addons</button>
+          </div>
+          <table class="w-full text-xs border-collapse" id="addonTbl">
+            <thead><tr class="text-emerald-700 border-b-2 border-emerald-200">
+              <th class="text-left py-1">Addon</th>
+              <th class="text-right w-16">Qty</th>
+              <th class="text-right pr-3" style="width:120px">Ven U-Prc</th>
+              <th class="text-left pl-2">Note</th>
+              <th class="text-right pr-1" style="width:110px">Ven Amt</th>
+            </tr></thead>
+            <tbody id="addonRows"></tbody>
+          </table>
+        </div>
+
+        <!-- 2 · Bills -->
+        <div id="tab-bills" class="hidden">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">2 · Bills</span>
+            <button id="btnNewBill" class="text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg px-3 py-1">+ New Bill</button>
+          </div>
+          <div id="billList"></div>
+          <div id="billFormWrap" class="hidden bg-emerald-50 border border-emerald-200 rounded-lg p-2 mt-2">
+            <div id="billForm"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
+  <script>
+    // ================== shared kit ==================
+    var T = {};
+    var ROLE = null, CAP = {}; var me = { userId:null, email:null };
+    var po = null;                 // selected PO
+    var DIRTYP = {}, DIRTY2 = {}, DIRTYB = {};   // pending row edits (items / addons / bill addons)
+    var ATKN = null;
+
+    function esc(v){ return v==null||v==='' ? '' : String(v); }
+    function $(id){ return document.getElementById(id); }
+    function num(v){ return v==null||isNaN(v)?'':Number(v); }
+    function fmt(n){ return n==null||isNaN(n)?'—':new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(n); }
+    function moneyDec(sym){ return (String(sym||'').trim()==='Rp') ? 0 : 2; }
+    function fmtM(n, sym){ if(n==null||isNaN(n)) return '—'; var d=moneyDec(sym);
+      return new Intl.NumberFormat('en-US',{minimumFractionDigits:d, maximumFractionDigits:d}).format(n); }
+    function fmtC(n, sym){ return esc(sym||'')+' '+fmtM(n, sym); }
+    function pctTxt(v){ if(v==null||isNaN(v)||Number(v)===0) return ''; var p=Math.round(Number(v)*10000)/100;
+      return String(p).replace(/\.0+$/,'').replace(/(\.\d*[1-9])0+$/,'$1')+'%'; }
+
+    grist.ready({ requiredAccess: 'full' });
+    async function load(tid){ T[tid] = await grist.docApi.fetchTable(tid); return T[tid]; }
+    async function reloadOne(tid){ T[tid] = await grist.docApi.fetchTable(tid); }
+
+    function b64url(s){ s=s.replace(/-/g,'+').replace(/_/g,'/'); var b=atob(s),o='';
+      for(var i=0;i<b.length;i++)o+='%'+('00'+b.charCodeAt(i).toString(16)).slice(-2); return decodeURIComponent(o); }
+    async function identity(){
+      try { var i=await grist.docApi.getAccessToken({readOnly:true});
+        var p=JSON.parse(b64url(i.token.split('.')[1]));
+        me.userId=p.userId||null; me.docId=p.docId||null; }catch(e){ me.userId=null; }
+    }
+    async function loadRole(){
+      await Promise.all([load('ROLES'), load('TEAM_MEMBERS'), load('TEAM_ROLE_MEMBERS')]);
+      var rm=T['ROLES'], mm=T['TEAM_MEMBERS'], rel=T['TEAM_ROLE_MEMBERS'];
+      var keys=['see_ven_cost','see_cus_price','see_margin','see_cargo_price','can_edit_sales','can_edit_purchase','can_edit_cargo','can_edit_finance','can_edit_warehouse','can_post','can_approve'];
+      keys.forEach(function(k){ CAP[k]=false; }); ROLE='';
+      var midx=-1;
+      for(var i=0;i<mm.id.length;i++){ if(me.userId && mm.User_Id[i]===me.userId){ midx=i; break; } }
+      if(midx<0 || !mm.Active || !mm.Active[midx]){ ROLE='VIEWER'; return; }
+      var memberId = mm.id[midx];
+      var roles={};
+      for(var i=0;i<rel.id.length;i++) if(rel.Member[i]===memberId && rel.Active[i]===1) roles[rel.Role[i]]=1;
+      var names=[];
+      for(var i=0;i<rm.id.length;i++){
+        if(!roles[rm.id[i]]) continue;
+        names.push(rm.Role[i]||'');
+        keys.forEach(function(k){ if(rm[k][i]===1) CAP[k]=true; });
+      }
+      ROLE = names.join(', ') || 'VIEWER';
+    }
+    function may(k){ return CAP[k]===true; }
+    function canEditPurch(){ return may('can_edit_purchase'); }
+
+
+    // ---- who did what (derived from AUDIT_LOG via *Created/Posted/Canceled_By) ----
+    function actorTxt(tbl,row){
+      if(!tbl || row==null || row<0) return '';
+      var parts=[];
+      if(tbl.Created_By && tbl.Created_By[row])  parts.push('created '+tbl.Created_By[row]+(tbl.Created_At&&tbl.Created_At[row]?' '+fmtDate(tbl.Created_At[row]):''));
+      if(tbl.Posted_By && tbl.Posted_By[row])    parts.push('posted '+tbl.Posted_By[row]+(tbl.Posted_At&&tbl.Posted_At[row]?' '+fmtDate(tbl.Posted_At[row]):''));
+      if(tbl.Canceled_By && tbl.Canceled_By[row]) parts.push('canceled '+tbl.Canceled_By[row]);
+      return parts.join('  ·  ');
+    }
+    function actorHtml(tbl,row){
+      var t=actorTxt(tbl,row);
+      return t ? '<div class="text-[9px] mt-0.5 truncate" style="color:#94a3b8">'+esc(t)+'</div>' : '';
+    }
+
+    async function audit(objTable,objRef,objLabel,action,summary,prev,next){
+      try { await grist.docApi.applyUserActions([['AddRecord','AUDIT_LOG',null,{
+        User_Id:me.userId, User_Email:me.email||'', Role:ROLE, Object_Table:objTable,
+        Object_Ref:objRef, Object_Label:objLabel, Action:action, Summary:summary,
+        Prev_Value:prev||'', New_Value:next||'' }]]); }catch(e){}
+    }
+
+    // names
+    function custName(id){ var c=T['CUSTOMERS']; if(!c||id==null) return '';
+      var i=c.id.indexOf(id); return i<0?'':(c.Full_Name[i]||('#'+id)); }
+    function vendorName(id){ var v=T['VENDORS']; if(!v) return ''; for(var i=0;i<v.id.length;i++) if(v.id[i]===id) return v.Vendor_Name[i]||v.Vendor_Name_zh[i]||('#'+id); return ''; }
+    function prodName(id){ var p=T['PRODUCTS']; if(!p) return ''; for(var i=0;i<p.id.length;i++) if(p.id[i]===id) return (p.Prod_Name[i]||p.Prod_Name_zh[i]||('#'+id)); return ''; }
+    function prodDesc(pid){ if(!pid) return ''; var p=T['PRODUCTS'], i=p.id.indexOf(pid); if(i<0) return '';
+      var d=(p.Display_Desc&&p.Display_Desc[i])?p.Display_Desc[i]:''; if(!d && p.Spec && p.Spec[i]) d=p.Spec[i]; return d||''; }
+    function uomName(pid){ if(!pid) return ''; var p=T['PRODUCTS'], pi=p.id.indexOf(pid); if(pi<0||!p.UOM) return '';
+      var u=p.UOM[pi]; if(!u) return ''; var v=T['VARIANT_UOM']; var vi=v.id.indexOf(u); return vi<0?'':(v.Name[vi]||v.Name_zh[vi]||''); }
+    function addonName(id){ var a=T['ADDON_PRODUCTS']; if(!a||id==null) return ''; var i=a.id.indexOf(id); return i<0?'':(a.Name[i]||a.Name_zh[i]||''); }
+    function curSymbol(id){ var c=T['CURRENCIES']; for(var i=0;i<c.id.length;i++) if(c.id[i]===id) return c.Symbol?c.Symbol[i]:''; return ''; }
+    function curNameById(cref){ var c=T['CURRENCIES']; if(!c||cref==null) return ''; var i=c.id.indexOf(cref); if(i<0) return '';
+      return (c.Name?c.Name[i]:'') + (c.Symbol&&c.Symbol[i] ? ' '+c.Symbol[i] : ''); }
+    function refIds(cell){
+      if(cell==null) return [];
+      if(typeof cell==='object' && !Array.isArray(cell) && cell.rowIds) return cell.rowIds.filter(function(x){ return typeof x==='number'; });
+      if(Array.isArray(cell)){ var out=[]; for(var i=0;i<cell.length;i++){ var v=cell[i];
+        if(typeof v==='number') out.push(v); else if(Array.isArray(v)) for(var j=0;j<v.length;j++) if(typeof v[j]==='number') out.push(v[j]); }
+        return out; }
+      if(typeof cell==='number') return [cell];
+      return [];
+    }
+    function curSymOfPO(poId){ var f=T['PURCHASE_ORDERS']; var i=f.id.indexOf(poId); if(i<0) return '¥';
+      var cref=f.Currency?f.Currency[i]:null; if(!cref) return '¥'; var c=T['CURRENCIES']; var ci=c.id.indexOf(cref); return ci<0?'¥':(c.Symbol[ci]||'¥'); }
+    function poLabel(id){ var f=T['PURCHASE_ORDERS']; var i=f.id.indexOf(id); return i<0?('#'+id):(f.PO_ID?f.PO_ID[i]:('#'+id)); }
+    function billLabel(id){ var b=T['BILLS']; var i=b.id.indexOf(id); return i<0?('#'+id):(b.Bill_ID?b.Bill_ID[i]:('#'+id)); }
+
+    // dates
+    var MON3=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    function fmtDate(sec){ if(!sec) return ''; var d=new Date(sec*1000);
+      return String(d.getDate()).padStart(2,'0')+'-'+MON3[d.getMonth()]+'-'+d.getFullYear(); }
+    function toDateStr(sec){ var d=new Date(sec*1000); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+    function isoFromText(txt){
+      if(!txt) return null; var str=String(txt).trim(); if(!str) return null;
+      var m=str.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/); if(!m) return NaN;
+      var y=+m[1], mo=+m[2], d=+m[3]; if(mo<1||mo>12||d<1||d>31) return NaN;
+      var dt=new Date(Date.UTC(y,mo-1,d)); if(dt.getUTCMonth()!==mo-1||dt.getUTCDate()!==d) return NaN;
+      return Math.floor(dt.getTime()/1000);
+    }
+    function dateField(id, sec, dis, w){
+      var iso = sec ? toDateStr(sec) : '';
+      return '<span class="relative inline-flex items-center mt-0.5 w-full min-w-0">'+
+        '<input id="'+id+'" type="text" inputmode="numeric" autocomplete="off" placeholder="YYYY-MM-DD" value="'+iso+'" '+(dis||'')+' '+
+        'class="'+(w||'w-full')+' min-w-0 border border-emerald-200 rounded-md pl-1.5 pr-6 py-0.5 text-xs bg-white text-gray-900 tabular-nums">'+
+        '<button type="button" data-cal="'+id+'" '+(dis||'')+' title="Open calendar" '+
+          'class="absolute right-0 top-0 h-full w-6 rounded-r-md text-[11px] leading-none text-emerald-600 hover:bg-emerald-50 cursor-pointer">\u{1F4C5}</button>'+
+      '</span>';
+    }
+    var CAL=null;
+    function closeCal(){ if(CAL){ try{ CAL.remove(); }catch(e){} CAL=null; document.removeEventListener('mousedown', calOut, true); } }
+    function calOut(e){ if(CAL && !CAL.contains(e.target)) closeCal(); }
+    function openCal(btn, target){
+      closeCal();
+      var cur = isoFromText(target.value); if(cur===null || isNaN(cur)) cur = Math.floor(Date.now()/1000);
+      var selDate = new Date(cur*1000), viewY=selDate.getFullYear(), viewM=selDate.getMonth();
+      var box=document.createElement('div');
+      box.style.cssText='position:fixed;z-index:99999;background:#fff;border:1px solid #a7f3d0;border-radius:12px;'+
+        'box-shadow:0 12px 28px rgba(6,78,59,.20);padding:10px;width:238px;font-size:12px;font-family:inherit';
+      function pad(n){ return String(n).padStart(2,'0'); }
+      function render(){
+        var first=new Date(viewY,viewM,1), startDow=(first.getDay()+6)%7, days=new Date(viewY,viewM+1,0).getDate();
+        var nav='display:inline-flex;align-items:center;justify-content:center;height:22px;width:22px;border-radius:6px;'+
+                'border:1px solid #d1fae5;background:#f0fdf4;color:#047857;font-weight:800;cursor:pointer';
+        var h='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">'+
+          '<button type="button" data-nav="-1" style="'+nav+'">\u2039</button>'+
+          '<b style="color:#065f46;font-size:12px">'+MON3[viewM]+' '+viewY+'</b>'+
+          '<button type="button" data-nav="1" style="'+nav+'">\u203A</button></div>'+
+          '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;color:#10b981;'+
+          'font-size:8.5px;font-weight:800;margin-bottom:3px">'+
+          ['Mo','Tu','We','Th','Fr','Sa','Su'].map(function(x){return '<div>'+x+'</div>';}).join('')+'</div>'+
+          '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px">';
+        for(var i=0;i<startDow;i++) h+='<div></div>';
+        for(var day=1;day<=days;day++){
+          var isSel=(selDate.getFullYear()===viewY && selDate.getMonth()===viewM && selDate.getDate()===day);
+          h+='<button type="button" data-day="'+day+'" style="padding:4px 0;border:none;border-radius:6px;cursor:pointer;'+
+             'font-weight:700;font-size:11px;color:'+(isSel?'#fff':'#065f46')+';background:'+(isSel?'#059669':'transparent')+'">'+day+'</button>';
+        }
+        h+='</div><div style="display:flex;justify-content:space-between;gap:6px;margin-top:8px">'+
+          '<button type="button" data-today="1" style="flex:1;font-size:10px;font-weight:800;color:#047857;background:#f0fdf4;'+
+          'border:1px solid #d1fae5;border-radius:6px;padding:4px 0;cursor:pointer">Today</button>'+
+          '<button type="button" data-clear="1" style="flex:1;font-size:10px;font-weight:800;color:#64748b;background:#fff;'+
+          'border:1px solid #e2e8f0;border-radius:6px;padding:4px 0;cursor:pointer">Clear</button></div>';
+        box.innerHTML=h;
+        Array.prototype.forEach.call(box.querySelectorAll('[data-nav]'), function(b){
+          b.onclick=function(){ viewM+=Number(b.getAttribute('data-nav')); if(viewM<0){viewM=11;viewY--;} if(viewM>11){viewM=0;viewY++;} render(); };
+        });
+        Array.prototype.forEach.call(box.querySelectorAll('[data-day]'), function(b){
+          b.onclick=function(){ var dd=Number(b.getAttribute('data-day')); var dt=new Date(viewY,viewM,dd);
+            target.value=dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate());
+            target.dispatchEvent(new Event('change')); closeCal(); };
+        });
+        var tb=box.querySelector('[data-today]');
+        if(tb) tb.onclick=function(){ var n=new Date(); target.value=n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate()); target.dispatchEvent(new Event('change')); closeCal(); };
+        var cb=box.querySelector('[data-clear]');
+        if(cb) cb.onclick=function(){ target.value=''; target.dispatchEvent(new Event('change')); closeCal(); };
+      }
+      render();
+      document.body.appendChild(box);
+      var r=btn.getBoundingClientRect();
+      box.style.left=Math.max(6, Math.min(r.left,(window.innerWidth||800)-250))+'px';
+      var top=r.bottom+4;
+      if(top+box.offsetHeight>(window.innerHeight||600)-8) top=Math.max(6,r.top-box.offsetHeight-4);
+      box.style.top=top+'px';
+      CAL=box;
+      setTimeout(function(){ document.addEventListener('mousedown', calOut, true); },0);
+    }
+    function wireDatePickers(){
+      Array.prototype.forEach.call(document.querySelectorAll('button[data-cal]'), function(b){
+        var target=document.getElementById(b.getAttribute('data-cal'));
+        if(!target) return;
+        b.onclick=function(ev){ ev.preventDefault(); if(target.disabled) return; openCal(b,target); };
+      });
+    }
+
+    // message banner
+    function msg(t, kind){
+      var el=$('msg'); if(!el) return;
+      if(t==null||t===''){ el.style.display='none'; el.innerHTML=''; return; }
+      if(!kind){
+        if(/DENIED|ERR|fail|refused|blocked|duplicate|cannot|no rights|only one/i.test(t)) kind='err';
+        else if(/\u2713|saved|deleted|attached|created|removed|added|posted/i.test(t)) kind='ok';
+        else kind='warn';
+      }
+      var st={ok:{bg:'#d1fae5',bd:'#059669',fg:'#065f46',ic:'\u2714'},
+              warn:{bg:'#fef3c7',bd:'#d97706',fg:'#92400e',ic:'\u26a0'},
+              err:{bg:'#fee2e2',bd:'#dc2626',fg:'#991b1b',ic:'\u2716'}}[kind]||
+             {bg:'#f1f5f9',bd:'#94a3b8',fg:'#334155',ic:'\u2139'};
+      el.style.display='flex'; el.style.alignItems='flex-start'; el.style.gap='8px';
+      el.style.background=st.bg; el.style.border='1px solid '+st.bd; el.style.borderLeft='4px solid '+st.bd;
+      el.style.color=st.fg; el.style.padding='6px 8px 6px 10px'; el.style.borderRadius='8px';
+      el.style.fontSize='12px'; el.style.fontWeight='800';
+      el.innerHTML='<span style="flex:0 0 auto">'+st.ic+'</span>'+
+        '<span style="flex:1 1 auto;line-height:1.35">'+esc(t)+'</span>'+
+        '<button type="button" id="msgClose" title="Close" style="flex:0 0 auto;border:none;background:transparent;color:'+st.fg+
+        ';opacity:.6;font-size:15px;line-height:1;cursor:pointer;padding:0 2px">\u00d7</button>';
+      var cb=document.getElementById('msgClose');
+      if(cb) cb.onclick=function(){ el.style.display='none'; el.innerHTML=''; };
+    }
+
+    // attachments
+    function cellAttIds(cell){
+      if(cell==null) return [];
+      if(typeof cell==='object' && cell.rowIds){ var a=[]; for(var i=0;i<cell.rowIds.length;i++) a.push(cell.rowIds[i]); return a; }
+      if(Array.isArray(cell)){ var ids=[]; for(var i=0;i<cell.length;i++){ var v=cell[i];
+        if(typeof v==='number') ids.push(v);
+        else if(Array.isArray(v)){ for(var j=0;j<v.length;j++) if(typeof v[j]==='number') ids.push(v[j]); } } return ids; }
+      if(typeof cell==='object' && cell.display){ var o=[]; for(var i=0;i<cell.display.length;i++) if(typeof cell.display[i]==='number') o.push(cell.display[i]); return o; }
+      return [];
+    }
+    async function attachUrl(tab,col,rowId){
+      var cell=T[tab][col] ? T[tab][col][T[tab].id.indexOf(rowId)] : null;
+      var ids=cellAttIds(cell); if(!ids.length) return '';
+      if(!ATKN) ATKN=await grist.docApi.getAccessToken({readOnly:true});
+      return ATKN.baseUrl+'/attachments/'+ids[0]+'/download?auth='+ATKN.token;
+    }
+    function fillImages(){
+      Array.prototype.forEach.call(document.querySelectorAll('img[data-pimg]'), function(img){
+        var row=Number(img.getAttribute('data-pimg')); if(!row) return;
+        attachUrl('PRODUCTS','Image',row).then(function(u){ if(u){ img.src=u; img.crossOrigin='anonymous'; img.classList.remove('hidden'); } });
+      });
+    }
+    function guessAttId2(j, seen){
+      if(!j) return null; seen=seen||[];
+      if(typeof j==='number') return j;
+      if(Array.isArray(j)){ for(var x=0;x<j.length;x++){ var g=guessAttId2(j[x],seen); if(g) return g; } return null; }
+      if(typeof j==='object' && seen.indexOf(j)<0){ seen.push(j); var keys=Object.keys(j);
+        for(var i=0;i<keys.length;i++){ var v=j[keys[i]]; if(typeof v==='number' && /id$/i.test(keys[i])) return v; }
+        for(var i=0;i<keys.length;i++){ var g=guessAttId2(j[keys[i]],seen); if(g) return g; } }
+      return null;
+    }
+    async function findUploaded(ageMs, name){
+      ageMs=ageMs||40000;
+      var t=await grist.docApi.fetchTable('_grist_Attachments');
+      var ids=t.id||[], up=t.timeUploaded||[], nm=t.fileName||[], best=-1, bestNamed=-1, now=Date.now();
+      for(var i=0;i<ids.length;i++){
+        if(typeof up[i]==='number' && (now-up[i])<ageMs){
+          if(best<0 || ids[i]>ids[best]) best=i;
+          if(name && nm[i]===name && (bestNamed<0 || ids[i]>ids[bestNamed])) bestNamed=i;
+        }
+      }
+      var pick=bestNamed>=0?bestNamed:(best>=0?best:-1);
+      return pick<0?null:ids[pick];
+    }
+    var UPLOAD_TARGET = null;  // {table, col, row, after}
+    function doUploadHosted(){
+      var uf=document.getElementById('upfile'); var file=uf && uf.files && uf.files[0]; if(!file) return;
+      if(!UPLOAD_TARGET){ msg('no upload target','err'); return; }
+      msg('uploading '+file.name+'…');
+      (async function(){
+        var tk=null; try{ tk=await grist.docApi.getAccessToken({readOnly:false}); }catch(e){ msg('no write token'); return; }
+        var fd=new FormData(); fd.append('upload', file, file.name);
+        var xhr=new XMLHttpRequest();
+        xhr.open('POST', tk.baseUrl+'/attachments?auth='+encodeURIComponent(tk.token));
+        xhr.setRequestHeader('X-Requested-With','XMLHttpRequest');
+        xhr.onload=function(){
+          if(xhr.status===200){
+            (async function(){
+              var real=await findUploaded(40000, file.name) || await findUploaded(40000);
+              if(!real){ msg('Grist accepted but no attachment row matched','err'); return; }
+              var tgt=UPLOAD_TARGET;
+              var curCell=T[tgt.table][tgt.col] ? T[tgt.table][tgt.col][T[tgt.table].id.indexOf(tgt.row)] : null;
+              var ids=cellAttIds(curCell).concat([Number(real)]);
+              try{
+                var flds={}; flds[tgt.col]=['L'].concat(ids);
+                await grist.docApi.applyUserActions([['UpdateRecord',tgt.table,tgt.row,flds]]);
+                await audit(tgt.table,tgt.row,'','Edited','file attached');
+                msg('attached ✓');
+              }catch(e){ msg('set failed: '+(e&&e.message||e),'err'); }
+              uf.value='';
+              await reloadOne(tgt.table); tgt.after();
+            })();
+            return;
+          }
+          var m=''; try{ m=JSON.parse(xhr.responseText).error||''; }catch(e){ m=xhr.responseText.slice(0,120); }
+          msg('Upload refused ('+xhr.status+') '+(m||''),'err');
+        };
+        xhr.onerror=function(){ msg('Upload blocked by network/CORS','err'); };
+        xhr.send(fd);
+      })();
+    }
+
+    // rest
+    // REST base candidates: the token's baseUrl uses a TRUNCATED doc id (404s on /tables/...),
+    // so we rebuild it with the FULL docId from the JWT and fall back to api.getgrist.com.
+    var APIBASES=null;
+    function apiBases(){
+      if(APIBASES) return APIBASES;
+      var list=[], full=me.docId||'';
+      var site=(ATKN&&ATKN.baseUrl)?ATKN.baseUrl.replace(/\/api\/docs\/[^\/]+$/,''):'';
+      var hosted=/\.getgrist\.com$/i.test(site||'');
+      // hosted Grist: REST lives on api.getgrist.com; self-hosted: same origin
+      if(full && hosted) list.push('https://api.getgrist.com/api/docs/'+full);
+      if(full && site)   list.push(site+'/api/docs/'+full);
+      if(full && !hosted) list.push('https://api.getgrist.com/api/docs/'+full);
+      if(ATKN&&ATKN.baseUrl) list.push(ATKN.baseUrl);
+      APIBASES=list; return list;
+    }
+    async function restFetch(path){
+      if(!ATKN) ATKN=await grist.docApi.getAccessToken({readOnly:true});
+      var bases=apiBases(), lastErr=null;
+      for(var i=0;i<bases.length;i++){
+        try{
+          var url=bases[i]+path+(path.indexOf('?')<0?'?':'&')+'auth='+encodeURIComponent(ATKN.token);
+          var r=await fetch(url);
+          if(r.ok) return r.json();
+          lastErr=new Error('HTTP '+r.status+' @ '+bases[i]);
+        }catch(e){ lastErr=e; }
+      }
+      throw lastErr||new Error('fetch failed');
+    }
+    function addedRowId(res){ var a=res&&res[0]; if(a==null) return null;
+      if(Array.isArray(a)) return (typeof a[1]==='number'?a[1]:(typeof a[0]==='number'?a[0]:null));
+      if(typeof a==='number') return a;
+      if(a && typeof a==='object'){ if(a.recid!=null) return a.recid; if(a.id!=null) return a.id; }
+      return null; }
+
+    // ===== view/edit + dirty guards =====
+    var TAB='';    // set by setTab() at startup so tab 1 renders as active
+    var EDIT={ po:false, bill:false };
+    var DIRTY={ po:false, bill:false };
+    var DIRTYH={ po:false, bill:false };
+    var TAB_LABELS={ po:'1 · PO', bills:'2 · Bills' };
+
+    function anyDirty(){ return DIRTY.po || DIRTY.bill; }
+    function updateTabDots(){
+      Array.prototype.forEach.call(document.querySelectorAll('#tabBar .tabbtn'), function(b){
+        var name=b.getAttribute('data-tab');
+        var sec=(name==='po')?'po':(name==='bills')?'bill':null;
+        b.textContent = TAB_LABELS[name] + ((sec && DIRTY[sec]) ? ' ●' : '');
+      });
+    }
+    function markDirty(sec, el, isHeader){
+      DIRTY[sec]=true; if(isHeader) DIRTYH[sec]=true;
+      if(el){ el.style.background='#fffbeb'; el.style.borderColor='#f59e0b'; el.style.color='#78350f'; }
+      updateTabDots(); renderEditingBadge();
+    }
+    function clearDirty(sec){ DIRTY[sec]=false; updateTabDots(); renderEditingBadge(); }
+    function clearAllDirty(){ DIRTY.po=DIRTY.bill=false; updateTabDots(); renderEditingBadge(); }
+    function guardUnsaved(action){
+      if(!anyDirty()){ action(); return; }
+      if(confirm('You have unsaved changes.\n\nOK = discard and continue\nCancel = stay here')){
+        clearAllDirty(); EDIT.po=EDIT.bill=false; action();
+      }
+    }
+    function renderEditingBadge(){
+      var el=$('poTags'); if(!el) return;
+      var marks=[]; if(EDIT.po) marks.push('PO'); if(EDIT.bill) marks.push('Bill');
+      var existing=document.getElementById('editBadge'); if(existing) existing.remove();
+      if(!marks.length && !anyDirty()) return;
+      var sp=document.createElement('span'); sp.id='editBadge';
+      sp.className='text-[9px] font-extrabold uppercase tracking-wider rounded-full px-2 py-0.5';
+      sp.style.cssText = anyDirty()
+        ? 'background:#fef3c7;color:#92400e;border:1px solid #f59e0b'
+        : 'background:#d1fae5;color:#065f46;border:1px solid #059669';
+      sp.textContent = anyDirty() ? ('● UNSAVED — '+marks.join(', ')) : 'VIEW';
+      el.appendChild(sp);
+    }
+    function setTab(t){
+      if(t===TAB) return;
+      guardUnsaved(function(){
+        TAB=t;
+        ['po','bills'].forEach(function(name){
+          var el=document.getElementById('tab-'+name);
+          if(el) el.classList.toggle('hidden', name!==t);
+        });
+        Array.prototype.forEach.call(document.querySelectorAll('#tabBar .tabbtn'), function(b){
+          var on=b.getAttribute('data-tab')===t;
+          b.style.background = on ? '#059669' : 'transparent';
+          b.style.color = on ? '#ffffff' : '#047857';
+        });
+        updateTabDots();
+        if(t==='bills') renderBills();
+        renderEditingBadge();
+      });
+    }
+    document.querySelectorAll('#tabBar .tabbtn').forEach(function(b){
+      b.onclick=function(){ setTab(b.getAttribute('data-tab')); };
+    });
+
+    // ================= PO picker (search + vendor/status) =================
+    var PO_RESULTS=[], PO_HINT='', PO_TIMER=null;
+
+    function poMapRec(rec){ var f=rec.fields||{};
+      return { id:rec.id, PO_ID:f.PO_ID||'', Status:f.Status||'', Vendor:f.Vendor||null, Purchase_Date:f.Purchase_Date||null }; }
+    function poCustomerOf(poRow){          // customer of the PO's sales order
+      var f=T['PURCHASE_ORDERS']; if(!f||!f.id) return null;
+      var so=f.Sales_Order?f.Sales_Order[poRow]:null; if(so==null) return null;
+      var s2=T['SALES_ORDERS']; if(!s2||!s2.id) return null;
+      var k=s2.id.indexOf(so); if(k<0) return null;
+      return s2.Customer?s2.Customer[k]:null;
+    }
+    function poBills(poRow){
+      var f=T['PURCHASE_ORDERS']; if(!f||!f.id||poRow==null||poRow<0) return 0;
+      var poId=f.id[poRow], bl=T['BILLS'];
+      if(!bl||!bl.id) return (f.Bill_List&&f.Bill_List[poRow]) ? refIds(f.Bill_List[poRow]).length : 0;
+      var c=0;
+      for(var i=0;i<bl.id.length;i++){
+        if(bl.Purchase_Order[i]!==poId) continue;
+        if((bl.Status?bl.Status[i]:'')==='Canceled') continue;
+        c++;
+      }
+      return c;
+    }
+    function billFilterOk(nCount, want){
+      if(!want) return true;
+      return want==='yes' ? nCount>0 : nCount===0;
+    }
+    function poMatch(rec, term, status, vendor, cust, bills){
+      if(status && rec.Status!==status) return false;
+      if(vendor && rec.Vendor!==vendor) return false;
+      if(cust && rec.Customer!==cust) return false;
+      if(!billFilterOk(rec.Bills||0, bills)) return false;
+      if(!term) return true;
+      return String(rec.PO_ID||'').toLowerCase().indexOf(term.toLowerCase())>=0;
+    }
+    function poLocalSearch(term, status, vendor, cust, bills){
+      var f=T['PURCHASE_ORDERS'], out=[];
+      for(var r=f.id.length-1; r>=0 && out.length<50; r--){
+        if(status && f.Status && f.Status[r]!==status) continue;
+        if(vendor && f.Vendor && f.Vendor[r]!==vendor) continue;
+        if(cust && poCustomerOf(r)!==cust) continue;
+        if(!billFilterOk(poBills(r), bills)) continue;
+        if(term && String(f.PO_ID?f.PO_ID[r]:'').toLowerCase().indexOf(term.toLowerCase())<0) continue;
+        out.push({ id:f.id[r], PO_ID:(f.PO_ID?f.PO_ID[r]:''), Status:(f.Status?f.Status[r]:''),
+                   Vendor:(f.Vendor?f.Vendor[r]:null), Purchase_Date:(f.Purchase_Date?f.Purchase_Date[r]:null),
+                   Customer:poCustomerOf(r), SO_Marking_Code:(f.SO_Marking_Code?f.SO_Marking_Code[r]:''),
+                   Bills:poBills(r) });
+      }
+      return out;
+    }
+    async function loadPOOptions(){
+      var term   = $('poSearch') ? $('poSearch').value.trim() : '';
+      var status = $('poStatus') ? $('poStatus').value : '';
+      var vendor = ($('poVendor') && $('poVendor').value) ? Number($('poVendor').value) : null;
+      var cust   = ($('poCustomer') && $('poCustomer').value) ? Number($('poCustomer').value) : null;
+      var bills  = $('poBills') ? $('poBills').value : '';
+
+      // No server-side filter (Grist returns 400 for several column/operator combos,
+      // incl. formula columns like PURCHASE_ORDERS.Status). Page through and filter locally.
+      var out=[], seen={}, scanned=0, PAGE=200, MAXP=10, stop=false;
+      try{
+        for(var p=0; p<MAXP && out.length<50 && !stop; p++){
+          var jj = await restFetch('/tables/PURCHASE_ORDERS/records?limit='+PAGE+'&offset='+(p*PAGE)+'&sort=-id');
+          var recs = jj.records || [];
+          if(!recs.length) break;
+          for(var i=0;i<recs.length;i++){
+            var rec=recs[i];
+            if(seen[rec.id]){ stop=true; continue; }
+            seen[rec.id]=1; scanned++;
+            var m=poMapRec(rec);
+            m.Customer = poCustomerOf(T['PURCHASE_ORDERS'] ? T['PURCHASE_ORDERS'].id.indexOf(rec.id) : -1);
+            m.SO_Marking_Code = rec.fields && rec.fields.SO_Marking_Code ? rec.fields.SO_Marking_Code : '';
+            m.Bills = poBills(T['PURCHASE_ORDERS'] ? T['PURCHASE_ORDERS'].id.indexOf(rec.id) : -1);
+            if(poMatch(m, term, status, vendor, cust, bills)) out.push(m);
+            if(out.length>=50) break;
+          }
+          if(recs.length<PAGE) break;
+        }
+        PO_RESULTS = out;
+        PO_HINT = (term ? ('matches for "'+term+'"') : 'recent') + (status?(' · '+status):'') + (vendor?(' · '+vendorName(vendor)):'')
+          + (cust?(' · '+custName(cust)):'') + (bills?(' · '+(bills==='yes'?'has bills':'no bills')):'')
+          + ' · scanned '+scanned;
+        if(!out.length){
+          var local = poLocalSearch(term, status, vendor, cust, bills);
+          if(local.length){ PO_RESULTS=local; PO_HINT='local match for "'+term+'"'; }
+        }
+      }catch(e){
+        PO_RESULTS = poLocalSearch(term, status, vendor, cust, bills);
+        PO_HINT = 'local search' + (term?(' for "'+term+'"'):' (recent)');
+      }
+      renderPOResults();
+    }
+    function poCardStatus(st){
+      var tone = st==='Posted' ? ['#15803d','#dcfce7','#bbf7d0'] : st==='Canceled' ? ['#991b1b','#fee2e2','#fecaca'] : ['#92400e','#fef3c7','#fde68a'];
+      return '<span class="text-[9px] font-extrabold uppercase rounded-full px-2 py-[1px]" style="background:'+tone[1]+';border:1px solid '+tone[2]+';color:'+tone[0]+'">'+esc(st||'—')+'</span>';
+    }
+    function poCardChip(icon, val, on){
+      return '<span class="text-[10px] font-bold rounded-full px-2 py-[1px]" style="background:'+(on?'#ecfdf5':'#f8fafc')+';border:1px solid '+(on?'#a7f3d0':'#e2e8f0')+';color:'+(on?'#047857':'#94a3b8')+'">'+icon+' '+(val==null?'—':val)+'</span>';
+    }
+    function poMarking(poId){
+      var f=T['PURCHASE_ORDERS']; if(!f||!f.id) return '';
+      var r=f.id.indexOf(poId); if(r<0) return '';
+      return (f.SO_Marking_Code && f.SO_Marking_Code[r]) ? f.SO_Marking_Code[r] : '';
+    }
+    function poSoId(poId){
+      var f=T['PURCHASE_ORDERS']; if(!f||!f.id) return '';
+      var r=f.id.indexOf(poId); if(r<0) return '';
+      var so=f.Sales_Order?f.Sales_Order[r]:null; if(so==null) return '';
+      var s2=T['SALES_ORDERS']; if(!s2||!s2.id) return '';
+      var k=s2.id.indexOf(so);
+      return k<0?'':(s2.SO_ID?s2.SO_ID[k]:'');
+    }
+    function renderPOResults(){
+      var box=$('poCards'); if(!box) return;
+      var chip=$('poChip');
+      if(!PO_RESULTS.length){
+        box.innerHTML='<div class="rounded-xl border border-emerald-200 bg-white px-4 py-8 text-center text-xs text-emerald-400">No matching purchase orders</div>';
+        if(chip) chip.textContent='0 purchase orders';
+        return;
+      }
+      var f=T['PURCHASE_ORDERS'], items=T['PURCHASE_ORDER_ITEMS'];
+      var showVen = may('see_ven_cost');
+      var h='<div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-500 mb-1">'+esc(PO_HINT)+' · '+PO_RESULTS.length+'</div>';
+      for(var i=0;i<PO_RESULTS.length;i++){
+        var r=PO_RESULTS[i];
+        var idx=f.id.indexOf(r.id);
+        var nItems=0; if(items&&items.id&&items.Purchase_Order) for(var k=0;k<items.id.length;k++) if(items.Purchase_Order[k]===r.id) nItems++;
+        var nBills=poBills(idx);
+        var sym=curSymOfPO(r.id);
+        var venDisp=(idx>=0&&f.Ven_Amt_Sum_Disp)?f.Ven_Amt_Sum_Disp[idx]:'';
+        h+='<button type="button" data-po-pick="'+r.id+'" class="w-full text-left rounded-xl mb-2 '+
+          (r.id===po?'border-2 border-emerald-400 bg-emerald-50':'border border-emerald-200 bg-white hover:bg-emerald-50/70')+'">'+
+          '<div class="flex items-start justify-between gap-3 px-3 py-2 flex-wrap">'+
+            '<div class="min-w-0" style="flex:1 1 320px">'+
+              '<div class="flex items-center gap-2 flex-wrap">'+
+                '<span class="text-[13px] font-extrabold" style="color:#065f46">'+esc(r.PO_ID||('#'+r.id))+'</span>'+
+                poCardStatus(r.Status)+
+                '<span class="text-[11px] font-bold truncate" style="color:#047857">'+esc(vendorName(r.Vendor)||'—')+'</span>'+
+              '</div>'+
+              '<div class="flex items-center gap-2 flex-wrap mt-1">'+
+                (r.Purchase_Date?'<span class="text-[10px]" style="color:#64748b">'+fmtDate(r.Purchase_Date)+'</span>':'')+
+                (poSoId(r.id)?'<span class="text-[10px] font-bold rounded px-1.5 py-[1px]" style="background:#f8fafc;border:1px solid #e2e8f0;color:#475569">SO '+esc(poSoId(r.id))+'</span>':'')+
+                ((r.SO_Marking_Code||poMarking(r.id))?'<span class="text-[10px] font-bold rounded px-1.5 py-[1px]" style="background:#fff7ed;border:1px solid #fed7aa;color:#7c2d12">marking '+esc(r.SO_Marking_Code||poMarking(r.id))+'</span>':'')+
+                (function(){ var pt=T['PURCHASE_ORDERS'], k=pt?pt.id.indexOf(r.id):-1; return k>=0?actorHtml(pt,k):''; })()+
+              '</div>'+
+            '</div>'+
+            '<div class="flex items-center gap-1.5 flex-wrap" style="flex:0 0 auto">'+
+              poCardChip('📋', nItems, nItems>0)+
+              poCardChip('🧾', nBills, nBills>0)+
+              '<span class="text-[11px] font-extrabold tabular-nums" style="color:#065f46">'+(showVen?esc(venDisp||(sym+' 0')):'••••')+'</span>'+
+            '</div>'+
+          '</div></button>';
+      }
+      box.innerHTML=h;
+      if(chip) chip.textContent=PO_RESULTS.length+' purchase order'+(PO_RESULTS.length===1?'':'s');
+      Array.prototype.forEach.call(box.querySelectorAll('[data-po-pick]'), function(b){
+        b.onclick=function(){ openPO(Number(b.getAttribute('data-po-pick'))); };
+      });
+    }
+
+    function showPOView(){
+      var has=(po!=null);
+      if($('poListWrap')) $('poListWrap').classList.toggle('hidden', has);
+      if($('detail'))     $('detail').classList.toggle('hidden', !has);
+      if($('poPanel'))    $('poPanel').classList.toggle('hidden', !has);
+    }
+    function openPO(id){
+      guardUnsaved(function(){
+        EDIT.po=false; EDIT.bill=false;
+        po=id;
+        renderPOSelector();
+        showPOView();
+        renderPO(id);
+        renderPOResults();
+      });
+    }
+    function backToPOList(){
+      guardUnsaved(function(){
+        po=null;
+        EDIT.po=false; EDIT.bill=false;
+        showPOView();
+        loadPOOptions();
+      });
+    }
+
+    function renderPOSelector(){
+      var cs2=$('poCustomer');
+      if(cs2){
+        var curC=cs2.value, oc='<option value="">Any customer</option>';
+        var cus=T['CUSTOMERS']||{id:[],Full_Name:[]};
+        for(var ci=0;ci<cus.id.length;ci++) oc+='<option value="'+cus.id[ci]+'">'+esc(cus.Full_Name[ci]||('#'+cus.id[ci]))+'</option>';
+        cs2.innerHTML=oc; if(curC) cs2.value=curC;
+      }
+      var vs=$('poVendor');
+      if(vs){
+        var cur=vs.value, o='<option value="">Any vendor</option>';
+        for(var i=0;i<T['VENDORS'].id.length;i++){
+          var id=T['VENDORS'].id[i];
+          o+='<option value="'+id+'">'+esc(vendorName(id))+'</option>';
+        }
+        vs.innerHTML=o; if(cur) vs.value=cur;
+      }
+      if($('poSearchClear')) $('poSearchClear').classList.toggle('hidden', !$('poSearch').value);
+    }
+    function wirePOPicker(){
+      var inp=$('poSearch');
+      if(inp){
+        inp.oninput=function(){
+          if($('poSearchClear')) $('poSearchClear').classList.toggle('hidden', !inp.value);
+          clearTimeout(PO_TIMER); PO_TIMER=setTimeout(loadPOOptions, 300);
+        };
+        inp.onkeydown=function(ev){
+          if(ev.key==='Enter'){ ev.preventDefault(); if(PO_RESULTS.length) openPO(PO_RESULTS[0].id); }
+        };
+      }
+      var cl=$('poSearchClear');
+      if(cl) cl.onclick=function(){ inp.value=''; cl.classList.add('hidden'); loadPOOptions(); inp.focus(); };
+      if($('poStatus')) $('poStatus').onchange=loadPOOptions;
+      if($('poVendor')) $('poVendor').onchange=loadPOOptions;
+      if($('poCustomer')) $('poCustomer').onchange=loadPOOptions;
+      if($('poBills')) $('poBills').onchange=loadPOOptions;
+      var bk=$('poBack'); if(bk) bk.onclick=function(){ backToPOList(); };
+    }
+
+    // ================= PO rendering =================
+    async function refresh(){
+      await Promise.all([load('PURCHASE_ORDERS'), load('PURCHASE_ORDER_ITEMS'), load('PURCHASE_ADDON_ITEMS'),
+        load('BILLS'), load('BILL_ADDON_ITEMS'), load('VENDORS'), load('PRODUCTS'), load('CURRENCIES'),
+        load('VARIANT_UOM'), load('ADDON_PRODUCTS'), load('SALES_ORDERS'), load('CUSTOMERS')]);
+      renderPOSelector();          // vendor filter + clear-search state
+      showPOView();                // list-first
+      await loadPOOptions();
+      if(po!=null) renderPO(po);
+      updateTabDots(); renderEditingBadge();
+    }
+
+    function renderPO(poId){
+      var f=T['PURCHASE_ORDERS'], i=f.id.indexOf(poId); if(i<0) return;
+      showPOView();
+      $('poTitle').textContent = poLabel(poId) + ' · ' + vendorName(f.Vendor?f.Vendor[i]:null);
+      $('poTags').innerHTML = '<span class="text-[10px] font-extrabold uppercase tracking-wider rounded-full px-2 py-0.5" '+
+        'style="background:'+(f.Status&&f.Status[i]==='Posted'?'#d1fae5':'#fef3c7')+';color:'+(f.Status&&f.Status[i]==='Posted'?'#065f46':'#92400e')+'">'+
+        esc(f.Status?f.Status[i]:'')+'</span>';
+      renderPOForm(i);
+      renderItems(poId);
+      renderAddons(poId);
+      if(TAB==='bills') renderBills();
+      renderEditingBadge();
+      fillImages();
+    }
+
+    function renderPOForm(i){
+      var f=T['PURCHASE_ORDERS'], poId=f.id[i];
+      var can=canEditPurch();
+      var sym=curSymOfPO(poId);
+
+      if(!EDIT.po){
+        function pcell(k,v,span){
+          return '<div style="min-width:0;'+(span?'grid-column:span '+span:'')+'">'+
+            '<div style="font-size:8.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#10b981">'+k+'</div>'+
+            '<div style="font-size:12px;font-weight:700;color:#064e3b;overflow-wrap:anywhere">'+(v||'<span style="color:#9ca3af">—</span>')+'</div></div>';
+        }
+        var billed=poBilled(poId);
+        $('poForm').innerHTML =
+          '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px 14px;background:#f8fefb;border:1px solid #d1fae5;border-radius:10px;padding:10px 12px">'+
+            pcell('Vendor', esc(vendorName(f.Vendor?f.Vendor[i]:null)), 2)+
+            pcell('Purchase Date', esc(f.Purchase_Date&&f.Purchase_Date[i]?fmtDate(f.Purchase_Date[i]):''))+
+            pcell('Currency', esc(curNameById(f.Currency?f.Currency[i]:null)))+
+            pcell('Notes', esc(f.Notes?f.Notes[i]:''), 2)+
+            pcell('Ven Items', f.Ven_Amt_Sum!=null?fmtC(f.Ven_Amt_Sum[i],sym):'')+
+            pcell('Ven Flat Disc', f.Ven_Flat_Disc&&f.Ven_Flat_Disc[i]?fmtC(f.Ven_Flat_Disc[i],sym):'')+
+            pcell('Ven After Disc', f.Ven_After_Disc_Amt_Sum!=null?fmtC(f.Ven_After_Disc_Amt_Sum[i],sym):'')+
+            pcell('Ven Addons', f.Ven_Addon_Amt_Sum!=null?fmtC(f.Ven_Addon_Amt_Sum[i],sym):'')+
+            pcell('Ven Variance Less', f.Ven_Variance_Less_Amt_Sum!=null?fmtC(f.Ven_Variance_Less_Amt_Sum[i],sym):'')+
+            pcell('Ven Variance Over', f.Ven_Variance_Over_After_Disc!=null?fmtC(f.Ven_Variance_Over_After_Disc[i],sym):'')+
+            pcell('Ven Total (after variance)', f.Ven_After_All_Variance_Amt!=null?fmtC(f.Ven_After_All_Variance_Amt[i],sym):'')+
+            pcell('Billed / Unbilled', fmtC(billed,sym)+' / '+fmtC((f.Ven_After_All_Variance_Amt?f.Ven_After_All_Variance_Amt[i]:0)-billed,sym))+
+          '</div>'+
+          (can?'<div class="flex justify-end mt-2"><button id="poEdit" class="text-xs font-bold bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-50 rounded-lg px-3 py-1.5">\u270e Edit PO</button></div>':'');
+        if(can && $('poEdit')) $('poEdit').onclick=function(){
+          EDIT.po=true;
+          renderPOForm(i);          // header
+          renderItems(po);          // items (enable inputs)
+          renderAddons(po);         // addons (enable inputs)
+          renderEditingBadge();
+        };
+        return;
+      }
+
+      // ---- edit mode ----
+      var vOpts='<option value="">—</option>';
+      for(var r=0;r<T['VENDORS'].id.length;r++){ var vid=T['VENDORS'].id[r];
+        vOpts+='<option value="'+vid+'"'+(vid===f.Vendor[i]?' selected':'')+'>'+esc(vendorName(vid))+'</option>'; }
+      var fc='mt-0.5 w-full min-w-0 border border-emerald-200 rounded-md px-1 py-0.5 text-xs bg-white text-gray-900';
+      function lab(t,inner,cls){ return '<label class="flex flex-col min-w-0 text-[9px] font-bold uppercase text-emerald-600 '+(cls||'')+'">'+t+inner+'</label>'; }
+      function money(id,val){
+        return '<span class="mt-0.5 inline-flex items-center gap-1 min-w-0"><span class="text-emerald-600 text-[10px]">'+esc(sym)+
+          '</span><input id="'+id+'" type="number" step="any" value="'+num(val)+'" class="'+fc+'"></span>';
+      }
+      $('poForm').innerHTML =
+        '<div class="grid grid-cols-2 md:grid-cols-4 gap-2">'+
+          lab('Vendor','<select id="pfVendor" class="'+fc+'">'+vOpts+'</select>','col-span-2')+
+          lab('Purchase Date', dateField('pfDate', f.Purchase_Date?f.Purchase_Date[i]:null, '', 'w-full'))+
+          lab('Notes','<input id="pfNotes" value="'+esc(f.Notes?f.Notes[i]:'')+'" class="'+fc+'">')+
+          lab('Ven Flat Disc', money('pfVD', f.Ven_Flat_Disc?f.Ven_Flat_Disc[i]:0))+
+          lab('Ven Var Over Disc', money('pfVVD', f.Ven_Variance_Over_Disc?f.Ven_Variance_Over_Disc[i]:0))+
+        '</div>'+
+        '<div class="flex flex-wrap items-center justify-end gap-2 mt-2">'+
+          '<button id="pfSave" class="text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg px-3 py-1.5">Save PO</button>'+
+          '<button id="pfCancel" class="text-xs font-bold bg-white border border-slate-300 text-slate-600 hover:bg-slate-50 rounded-lg px-3 py-1.5">Cancel</button>'+
+        '</div>';
+      $('pfSave').onclick=savePOHeader;
+      $('pfCancel').onclick=function(){
+        if(DIRTY.po && !confirm('Discard unsaved changes to this purchase order?')) return;
+        clearDirty('po'); EDIT.po=false;
+        (async function(){ await reloadOne('PURCHASE_ORDERS'); await reloadOne('PURCHASE_ORDER_ITEMS'); await reloadOne('PURCHASE_ADDON_ITEMS'); renderPO(po); })();
+      };
+      wireDatePickers();
+      Array.prototype.forEach.call(document.querySelectorAll('#poForm input,#poForm select'), function(el){
+        var h=function(){ markDirty('po', el, true); };
+        el.addEventListener('change', h); el.addEventListener('input', h);
+      });
+    }
+
+    // goods billed so far (vendor side) = Σ DP_Bill_Amt of this PO's bills — excludes addons
+    function poBilled(poId){
+      var b=T['BILLS'], s=0;
+      for(var r=0;r<b.id.length;r++) if(b.Purchase_Order[r]===poId) s += (b.DP_Bill_Amt?b.DP_Bill_Amt[r]:0)||0;
+      return s;
+    }
+
+    async function savePOHeader(){
+      var fields={};
+      var v=document.getElementById('pfVendor'); if(v) fields.Vendor = v.value===''?null:Number(v.value);
+      var d=document.getElementById('pfDate');
+      if(d && d.value){ var ds=isoFromText(d.value); if(isNaN(ds)){ msg('Purchase Date must be YYYY-MM-DD','err'); return; } if(ds!=null) fields.Purchase_Date=ds; }
+      var vd=document.getElementById('pfVD'); if(vd) fields.Ven_Flat_Disc=Number(vd.value)||0;
+      var vvd=document.getElementById('pfVVD'); if(vvd) fields.Ven_Variance_Over_Disc=Number(vvd.value)||0;
+      var n=document.getElementById('pfNotes'); if(n) fields.Notes=n.value;
+      msg('saving PO…');
+      try{
+        await grist.docApi.applyUserActions([['UpdateRecord','PURCHASE_ORDERS',po,fields]]);
+        await audit('PURCHASE_ORDERS',po,poLabel(po),'Edited','PO updated (purchasing)');
+        DIRTYH.po=false; clearDirty('po'); EDIT.po=false; msg('purchase order saved','ok');
+      }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+      await reloadOne('PURCHASE_ORDERS'); renderPO(po);
+    }
+
+    // ================= PO items (vendor side) =================
+    function renderItems(poId){
+      var it=T['PURCHASE_ORDER_ITEMS'], sym=curSymOfPO(poId);
+      var edit=EDIT.po && canEditPurch();
+      $('itemsCur').textContent = sym;
+      $('btnSaveItems').style.display = edit ? '' : 'none';
+      $('itemsLabel').textContent = '2 · Items (vendor side) · '+poLabel(poId);
+      var rows=[], total=0;
+      for(var r=0;r<it.id.length;r++) if(it.Purchase_Order[r]===poId) rows.push(r);
+      function inp(rid,c,val,en,w){
+        return '<td class="py-0.5 text-right"><input data-i="'+rid+'" data-c="'+c+'" type="number" step="any" '+(en?'':'disabled')+
+          ' value="'+num(val)+'" class="'+(w||'w-20')+' border border-emerald-200 rounded-md px-1 text-xs text-gray-900 text-right"></td>';
+      }
+      var html='';
+      for(var k=0;k<rows.length;k++){
+        var r=rows[k], rid=it.id[r];
+        var pid=it.Product?it.Product[r]:null;
+        var oq=it.Order_Qty[r]||0, rq=it.Real_Qty[r], vp=it.Ven_U_Price[r]||0;
+        var amt=vp*oq; total+=amt;
+        html+='<tr class="border-b border-emerald-100 '+(k%2?'bg-white':'bg-emerald-50/30')+'">'+
+          '<td class="py-1 pr-1"><span class="inline-flex items-start gap-1">'+
+            '<img data-pimg="'+pid+'" class="hidden h-7 w-7 rounded object-cover border border-emerald-100 bg-emerald-50" alt="">'+
+            '<span class="flex flex-col"><span class="font-bold text-emerald-900">'+esc(prodName(pid))+'</span>'+
+            '<span class="text-[10px] text-emerald-600">'+esc(prodDesc(pid))+'</span></span></span></td>'+
+          '<td class="text-center text-emerald-700 text-[11px]">'+esc(uomName(pid))+'</td>'+
+          '<td class="text-right tabular-nums pr-1">'+fmt(oq)+'</td>'+
+          inp(rid,'Real_Qty',it.Real_Qty[r],edit)+
+          inp(rid,'Ven_U_Price',it.Ven_U_Price[r],edit,'w-20 mr-2')+
+          '<td class="text-right font-bold text-emerald-800 pr-1 tabular-nums">'+fmtC(amt,sym)+'</td>'+
+        '</tr>';
+      }
+      html += '<tr class="bg-emerald-50 font-extrabold border-t-2 border-emerald-200">'+
+        '<td class="py-1">Total items</td><td></td><td></td><td></td><td></td>'+
+        '<td class="text-right pr-1 tabular-nums">'+fmtC(total,sym)+'</td></tr>';
+      $('itemRows').innerHTML = html || '<tr><td colspan="6" class="text-emerald-300 py-2 text-center">No items</td></tr>';
+      DIRTYP={}; $('btnSaveItems').classList.add('hidden');
+      if(edit){
+        Array.prototype.forEach.call(document.querySelectorAll('#itemTbl input[data-i]'), function(el){
+          el.onchange=function(){
+            var rid=Number(el.getAttribute('data-i')), c=el.getAttribute('data-c');
+            DIRTYP[rid]=DIRTYP[rid]||{};
+            DIRTYP[rid][c] = el.value===''?null:Number(el.value);
+            $('btnSaveItems').classList.remove('hidden');
+            markDirty('po', el, false);
+          };
+        });
+        $('btnSaveItems').onclick=saveItems;
+      }
+      fillImages();
+    }
+    async function saveItems(){
+      var it=T['PURCHASE_ORDER_ITEMS'], updates=[];
+      for(var rid in DIRTYP){
+        var row=it.id.indexOf(Number(rid)); if(row<0) continue;
+        var flds={};
+        for(var c in DIRTYP[rid]){ var nv=DIRTYP[rid][c]; var orig=it[c]?it[c][row]:null; if(orig!==nv) flds[c]=nv; }
+        if(Object.keys(flds).length) updates.push(['UpdateRecord','PURCHASE_ORDER_ITEMS',Number(rid),flds]);
+      }
+      if(!updates.length){ msg('nothing to save','warn'); return; }
+      msg('saving…');
+      try{
+        await grist.docApi.applyUserActions(updates);
+        await audit('PURCHASE_ORDER_ITEMS',po,poLabel(po),'Edited','PO item prices/qty updated');
+        DIRTYP={}; $('btnSaveItems').classList.add('hidden');
+        if(!DIRTYH.po) clearDirty('po');
+        msg('items saved','ok');
+      }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+      await reloadOne('PURCHASE_ORDER_ITEMS'); renderItems(po); renderPOForm(T['PURCHASE_ORDERS'].id.indexOf(po));
+    }
+
+    // ================= PO addons (vendor side) =================
+    function renderAddons(poId){
+      var ad=T['PURCHASE_ADDON_ITEMS'], sym=curSymOfPO(poId);
+      var edit=EDIT.po && canEditPurch();
+      $('btnSaveAddons').style.display = edit ? '' : 'none';
+      $('addonsLabel').textContent = '3 · PO Addons (vendor side) · '+poLabel(poId);
+      var rows=[]; for(var r=0;r<ad.id.length;r++) if(ad.Purchase_Order[r]===poId) rows.push(r);
+      var html='', total=0;
+      for(var k=0;k<rows.length;k++){
+        var r=rows[k], rid=ad.id[r];
+        var q=ad.Addon_Qty[r]||0, up=ad.Ven_Addon_U_Price[r]||0, amt=q*up; total+=amt;
+        var aopts='<option value="">—</option>';
+        for(var i=0;i<T['ADDON_PRODUCTS'].id.length;i++){ var ap=T['ADDON_PRODUCTS'].id[i];
+          aopts+='<option value="'+ap+'"'+(ap===ad.Addon_Product[r]?' selected':'')+'>'+esc(addonName(ap))+'</option>'; }
+        html+='<tr class="border-b border-emerald-100 bg-amber-50/30">'+
+          '<td class="py-0.5"><select data-a="'+rid+'" data-c="Addon_Product" disabled'+
+            ' class="max-w-[170px] border border-emerald-200 rounded-md px-1 text-xs bg-white text-gray-900">'+aopts+'</select></td>'+
+          '<td class="py-0.5 text-right tabular-nums pr-1">'+fmt(q)+'</td>'+
+          '<td class="py-0.5 text-right pr-3"><span class="inline-flex items-center gap-1"><span class="text-emerald-600 text-[10px]">'+esc(sym)+
+            '</span><input data-a="'+rid+'" data-c="Ven_Addon_U_Price" type="number" step="any" '+(edit?'':'disabled')+
+            ' value="'+num(ad.Ven_Addon_U_Price[r])+'" class="w-20 border border-emerald-200 rounded-md px-1 text-xs text-gray-900 text-right"></span></td>'+
+          '<td class="py-0.5 pl-2"><input data-a="'+rid+'" data-c="Addon_Note" '+(edit?'':'disabled')+
+            ' value="'+esc(ad.Addon_Note?ad.Addon_Note[r]:'')+'" class="w-40 border border-emerald-200 rounded-md px-1 text-xs text-gray-900"></td>'+
+          '<td class="text-right font-bold text-emerald-800 pr-1 tabular-nums">'+fmtC(amt,sym)+'</td>'+
+        '</tr>';
+      }
+      html += '<tr class="bg-emerald-50 font-extrabold border-t-2 border-emerald-200">'+
+        '<td class="py-1">Total addons</td><td></td><td></td><td></td>'+
+        '<td class="text-right pr-1 tabular-nums">'+fmtC(total,sym)+'</td></tr>';
+      $('addonRows').innerHTML = html || '<tr><td colspan="5" class="text-emerald-300 py-2 text-center">No addons</td></tr>';
+      DIRTY2={}; $('btnSaveAddons').classList.add('hidden');
+      if(edit){
+        Array.prototype.forEach.call(document.querySelectorAll('#addonTbl [data-a]'), function(el){
+          el.onchange=function(){
+            var rid=Number(el.getAttribute('data-a')), c=el.getAttribute('data-c'), v=el.value;
+            DIRTY2[rid]=DIRTY2[rid]||{};
+            DIRTY2[rid][c] = (c==='Addon_Product') ? (v===''?null:Number(v)) : (c==='Addon_Note' ? v : (v===''?null:Number(v)));
+            $('btnSaveAddons').classList.remove('hidden');
+            markDirty('po', el, false);
+          };
+        });
+        $('btnSaveAddons').onclick=saveAddons;
+      }
+    }
+    async function saveAddons(){
+      var ad=T['PURCHASE_ADDON_ITEMS'], updates=[];
+      for(var rid in DIRTY2){
+        var row=ad.id.indexOf(Number(rid)); if(row<0) continue;
+        var flds={};
+        for(var c in DIRTY2[rid]){ var nv=DIRTY2[rid][c]; var orig=ad[c]?ad[c][row]:null; if(orig!==nv) flds[c]=nv; }
+        if(Object.keys(flds).length) updates.push(['UpdateRecord','PURCHASE_ADDON_ITEMS',Number(rid),flds]);
+      }
+      if(!updates.length){ msg('nothing to save','warn'); return; }
+      msg('saving…');
+      try{
+        await grist.docApi.applyUserActions(updates);
+        await audit('PURCHASE_ADDON_ITEMS',po,poLabel(po),'Edited','PO addons updated');
+        DIRTY2={}; $('btnSaveAddons').classList.add('hidden');
+        if(!DIRTYH.po) clearDirty('po');
+        msg('addons saved','ok');
+      }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+      await reloadOne('PURCHASE_ADDON_ITEMS'); renderAddons(po); renderPOForm(T['PURCHASE_ORDERS'].id.indexOf(po));
+    }
+
+    // ================= 2 · Bills =================
+    var CUR_BILL = null;   // bill being viewed/edited
+
+    function billsOfPO(poId){
+      var b=T['BILLS'], rows=[];
+      for(var r=0;r<b.id.length;r++) if(b.Purchase_Order[r]===poId) rows.push(r);
+      rows.sort(function(a,c){ return (b.id[c]||0)-(b.id[a]||0); });
+      return rows;
+    }
+    function renderBills(){
+      var box=$('billList'); if(!box) return;
+      if(po==null){ box.innerHTML=''; return; }
+      var b=T['BILLS'], rows=billsOfPO(po), sym=curSymOfPO(po);
+      var P=T['PURCHASE_ORDERS'], pr2=P.id.indexOf(po);
+      function pv(col){ return (P[col] && P[col][pr2]!=null) ? P[col][pr2] : 0; }
+      var afterDisc = pv('Ven_After_Disc_Amt_Sum');
+      var varNet    = pv('Ven_Variance_Less_Amt_Sum') + pv('Ven_Variance_Over_After_Disc');
+      var poTotal   = pv('Ven_After_All_Variance_Amt');
+      var poAddons  = pv('Ven_Addon_Amt_Sum');
+      var poGrand   = poTotal + poAddons;
+      var billed    = poBilled(po);              // goods only: Σ DP_Bill_Amt
+      var unbilled  = poTotal - billed;
+      var head='<div style="background:#f0fdf4;border:1px solid #a7f3d0;border-radius:12px;padding:10px 12px;margin-bottom:10px">'+
+        '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px">'+
+          '<span style="font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#059669">PO summary · '+esc(sym)+'</span>'+
+          '<span style="font-size:10px;font-weight:700;color:#047857">'+rows.length+' bill(s)</span>'+
+        '</div>'+
+        '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">'+
+          statCard('PO grand total', fmtC(poGrand,sym),'ok')+
+          statCard('Billed purchase', fmtC(billed,sym))+
+          statCard('Unbilled purchase', fmtC(unbilled,sym), unbilled>0.5?'warn':'ok')+
+          statCard('PO total (after variance)', fmtC(poTotal,sym))+
+        '</div>'+
+        (function(){
+          var pct = poGrand>0 ? Math.max(0, Math.min(100, Math.round(billed/poGrand*100))) : 0;
+          return '<div style="margin-top:7px">'+
+            '<div style="display:flex;justify-content:space-between;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#059669;margin-bottom:3px">'+
+              '<span>billed '+pct+'%</span></div>'+
+            '<div style="height:6px;background:#e6f7ee;border-radius:999px;overflow:hidden">'+
+              '<div style="height:100%;width:'+pct+'%;background:linear-gradient(90deg,#34d399,#059669)"></div></div>'+
+          '</div>';
+        })()+
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px;font-size:9px;font-weight:800">'+
+          '<span style="background:#fff;border:1px solid #d1fae5;color:#047857;border-radius:999px;padding:1px 7px">after flat disc '+fmtC(afterDisc,sym)+'</span>'+
+          '<span style="background:#fff;border:1px solid #d1fae5;color:#047857;border-radius:999px;padding:1px 7px">variance net '+fmtC(varNet,sym)+'</span>'+
+          '<span style="background:#fff;border:1px solid #d1fae5;color:#047857;border-radius:999px;padding:1px 7px">PO addons '+fmtC(poAddons,sym)+'</span>'+
+        '</div>'+
+      '</div>';
+      if(!rows.length){
+        box.innerHTML = head + '<div class="text-xs text-emerald-400 py-3 text-center">No bills yet for this purchase order</div>';
+        return;
+      }
+      var html=head;
+      for(var k=0;k<rows.length;k++){
+        var r=rows[k], id=b.id[r];
+        var st=b.Status?b.Status[r]:'';
+        var stTone = st==='Posted' ? ['#d1fae5','#065f46'] : ['#fef3c7','#92400e'];
+        var ps=b.Payout_Status?b.Payout_Status[r]:'';
+        var psTone = ps==='PAID' ? '#047857' : ps==='PARTIAL-PAID' ? '#b45309' : ps==='OVER-PAID' ? '#b91c1c' : '#64748b';
+        var dp=(b.DP_Bill_Amt?b.DP_Bill_Amt[r]:0)||0;
+        var total=(b.Total_Bill_Amt?b.Total_Bill_Amt[r]:0)||0;
+        var paid=(b.Bill_Paid_Sum?b.Bill_Paid_Sum[r]:0)||0;
+        var files=cellAttIds(b.Bill_File?b.Bill_File[r]:null).length;
+        html+='<div style="border:1px solid #d1fae5;border-radius:12px;padding:9px 11px;margin-bottom:8px;background:#fff">'+
+          '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">'+
+            '<div style="min-width:0">'+
+              '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'+
+                '<span style="font-size:12.5px;font-weight:800;color:#065f46">'+esc(b.Bill_ID?b.Bill_ID[r]:('#'+id))+'</span>'+
+                '<span style="font-size:9px;font-weight:800;text-transform:uppercase;background:'+stTone[0]+';color:'+stTone[1]+';border-radius:999px;padding:1px 8px">'+esc(st||'—')+'</span>'+
+                ((ps==='PAID'||ps==='PARTIAL-PAID'||ps==='OVER-PAID')?'<span style="font-size:9px;font-weight:800;text-transform:uppercase;background:#f8fafc;border:1px solid #e2e8f0;border-radius:999px;padding:1px 7px;color:'+psTone+'">payout '+esc(ps.toLowerCase())+'</span>':'')+
+                (files?'<span style="font-size:9px;font-weight:800;color:#0e7490">📎 '+files+'</span>':'')+
+              '</div>'+
+              '<div style="font-size:10px;color:#047857;margin-top:2px">Bill date '+(b.Bill_Date&&b.Bill_Date[r]?fmtDate(b.Bill_Date[r]):'—')+'</div>'+
+              actorHtml(b,r)+
+            '</div>'+
+            '<div style="text-align:right">'+
+              '<div style="font-size:8px;font-weight:800;text-transform:uppercase;color:#10b981">Total bill</div>'+
+              '<div style="font-size:15px;font-weight:800;color:#047857;white-space:nowrap">'+fmtC(total,sym)+'</div>'+
+              '<div style="margin-top:3px;white-space:nowrap">'+
+                '<button data-bshow="'+id+'" class="text-[10px] font-extrabold text-emerald-800 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 rounded-md px-2 py-[2px] mr-1">✎ Open</button>'+
+                (st==='Draft'?'<button data-bdel="'+id+'" class="text-[10px] font-extrabold text-red-600 hover:text-red-800 px-1 py-[2px]">🗑 Delete</button>':'')+
+              '</div>'+
+            '</div>'+
+          '</div>'+
+          '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px 8px;margin-top:7px;padding-top:6px;border-top:1px dashed #d1fae5">'+
+            miniKv('DP bill'+(b.DP_Bill_Percent&&b.DP_Bill_Percent[r]>0?(' ('+pctTxt(b.DP_Bill_Percent[r])+')'):''), fmtC(dp,sym))+
+            miniKv('PO addons', b.Include_PO_Addon&&b.Include_PO_Addon[r]?fmtC((b.PO_Addon_Amt_Sum?b.PO_Addon_Amt_Sum[r]:0)||0,sym):'excluded')+
+            miniKv('Bill addons', fmtC((b.Bill_Addon_Sum?b.Bill_Addon_Sum[r]:0)||0,sym))+
+            miniKv('Paid', fmtC(paid,sym), paid>=total-0.5?'ok':null)+
+          '</div>'+
+        '</div>';
+      }
+      box.innerHTML=html;
+      Array.prototype.forEach.call(box.querySelectorAll('[data-bshow]'), function(bt){
+        bt.onclick=function(){ guardUnsaved(function(){ EDIT.bill=false; showBillForm(Number(bt.getAttribute('data-bshow'))); }); };
+      });
+      Array.prototype.forEach.call(box.querySelectorAll('[data-bdel]'), function(bt){
+        bt.onclick=function(){ delBill(Number(bt.getAttribute('data-bdel'))); };
+      });
+    }
+    function statCard(lbl,val,tone){
+      var c = tone==='ok' ? ['#ecfdf5','#047857'] : tone==='warn' ? ['#fffbeb','#b45309'] : ['#f8fafc','#0f172a'];
+      return '<div style="background:'+c[0]+';border:1px solid #d1fae5;border-radius:10px;padding:7px 9px;min-width:0">'+
+        '<div style="font-size:8.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#10b981">'+esc(lbl)+'</div>'+
+        '<div style="font-size:12px;font-weight:800;color:'+c[1]+';margin-top:2px;white-space:nowrap">'+val+'</div></div>';
+    }
+    function miniKv(lbl,val,tone){
+      var col = tone==='ok' ? '#047857' : '#0f172a';
+      return '<div style="min-width:0"><div style="font-size:8px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#10b981">'+esc(lbl)+'</div>'+
+        '<div style="font-size:11px;font-weight:800;color:'+col+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+val+'</div></div>';
+    }
+
+    function showBillForm(billId){
+      if(!canEditPurch()){ msg('no rights to edit bills','err'); return; }
+      if(po==null){ msg('select a purchase order first','warn'); return; }
+      var creating = billId==null;
+      if(creating){
+        var f=T['PURCHASE_ORDERS'], i=f.id.indexOf(po);
+        var st=f.Status?f.Status[i]:'';
+        if(st!=='Posted'){ msg('cannot bill — '+poLabel(po)+' is '+st+' (post it first)','err'); return; }
+      }
+      CUR_BILL = billId;
+      if(creating) EDIT.bill = true;
+      var b=T['BILLS'], r = creating ? -1 : b.id.indexOf(billId);
+      var sym=curSymOfPO(po);
+      var ed = !!EDIT.bill;
+      var disAttr = ed ? '' : 'disabled';
+      var v = {
+        date: creating ? toDateStr(Math.floor(Date.now()/1000)) : (b.Bill_Date&&b.Bill_Date[r]?toDateStr(b.Bill_Date[r]):''),
+        dpp: creating ? 0 : (b.DP_Bill_Percent?(b.DP_Bill_Percent[r]||0):0),
+        dpf: creating ? 0 : (b.DP_Bill_Fix?(b.DP_Bill_Fix[r]||0):0),
+        addon: creating ? true : !!(b.Include_PO_Addon?b.Include_PO_Addon[r]:false),
+        status: creating ? 'Draft' : (b.Status?b.Status[r]:'Draft')
+      };
+      var w=$('billFormWrap'); w.classList.remove('hidden');
+      var fc='mt-0.5 border border-emerald-200 rounded-md px-1 py-0.5 text-xs bg-white text-gray-900'+(ed?'':' opacity-70');
+      function lab(t,inner){ return '<label class="flex flex-col text-[9px] font-bold uppercase text-emerald-600 whitespace-nowrap">'+t+inner+'</label>'; }
+      $('billForm').innerHTML =
+        '<div class="flex items-center gap-2 pb-2 mb-2" style="border-bottom:1px solid #d1fae5">'+
+          '<span class="text-[12px] font-extrabold" style="color:#065f46">'+(creating?'New bill':('Bill '+esc(billLabel(billId))))+'</span>'+
+          '<span class="text-[9px] font-extrabold uppercase tracking-wider rounded-full px-2 py-[1px]" style="background:'+(creating?'#fef3c7':'#dcfce7')+';color:'+(creating?'#92400e':'#15803d')+'">'+(creating?'Draft':'editing')+'</span>'+
+          '<span class="text-[10px] font-bold ml-auto" style="color:#047857">editable here: DP, include PO addons, bill date</span>'+
+        '</div>'+
+        '<div class="flex flex-wrap items-end gap-3">'+
+          lab('Bill Date', dateField('bfDate', isoFromText(v.date), ed?'':'disabled', 'w-32'))+
+          lab('DP (1 = 100%)','<input id="bfDPP" type="number" step="any" '+disAttr+' value="'+v.dpp+'" class="'+fc+' w-20">')+
+          lab('DP Fix ('+sym+')','<input id="bfDPF" type="number" step="any" '+disAttr+' value="'+v.dpf+'" class="'+fc+' w-24">')+
+          '<div class="flex flex-col text-[9px] font-bold uppercase text-emerald-600 whitespace-nowrap">Status'+
+            '<span class="mt-1 inline-flex items-center rounded px-2 py-0.5 text-[10px] font-extrabold uppercase" style="background:'+
+            (v.status==='Posted'?'#dcfce7':v.status==='Canceled'?'#fee2e2':'#fef3c7')+';color:'+
+            (v.status==='Posted'?'#15803d':v.status==='Canceled'?'#991b1b':'#92400e')+'">'+(v.status||'Draft')+'</span></div>'+
+        '</div>'+
+        '<div class="flex flex-wrap items-center gap-4 mt-2 text-[10px] font-extrabold uppercase text-emerald-700">'+
+          '<label class="inline-flex items-center gap-1.5"><input type="checkbox" id="bfAddon" '+disAttr+' '+(v.addon?'checked':'')+' class="h-3.5 w-3.5"> Include PO Addons</label>'+
+          (ed?'<label class="inline-flex items-center gap-1.5 text-emerald-600">Bill file<button id="bfUpload" type="button" class="ml-1 text-[10px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded px-2 py-0.5">📎 Upload</button><input type="file" id="upfile" class="hidden"></label>':'')+
+        '</div>'+
+        '<div id="billFiles" class="flex flex-wrap gap-2 mt-2"></div>'+
+        '<div class="flex justify-end gap-2 mt-2">'+
+          (ed
+            ? '<button id="bfCancel" class="text-xs font-bold bg-white border border-slate-300 text-slate-600 hover:bg-slate-50 rounded-lg px-3 py-1">Cancel</button>'+
+              '<button id="bfSave" class="text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg px-3 py-1">'+(creating?'Create bill':'Save bill')+'</button>'
+            : '<button id="bfEdit" class="text-xs font-bold bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-50 rounded-lg px-3 py-1">✎ Edit bill</button>'+
+              ((v.status==='Draft' && may('can_post'))?'<button id="bfPost" class="text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg px-3 py-1">✔ Post bill</button>':'')+
+              '<button id="bfClose" class="text-xs font-bold bg-white border border-slate-300 text-slate-600 hover:bg-slate-50 rounded-lg px-3 py-1">Close</button>')+
+        '</div>'+
+        '<div id="billSections"></div>';
+      if($('bfPost')) $('bfPost').onclick=function(){
+        (async function(){
+          var bp=T['BILLS'], rp=bp.id.indexOf(billId);
+          var lbl=bp&&rp>=0&&bp.Bill_ID?bp.Bill_ID[rp]:('#'+billId);
+          try{
+            await grist.docApi.applyUserActions([['UpdateRecord','BILLS',billId,{Status:'Posted'}]]);
+            await audit('BILLS',billId,lbl,'Posted','bill posted');
+            msg(lbl+' posted','ok');
+          }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+          await reloadOne('BILLS'); renderBills(); showBillForm(billId);
+        })();
+      };
+      if($('bfEdit')) $('bfEdit').onclick=function(){ EDIT.bill=true; showBillForm(billId); renderEditingBadge(); };
+      if($('bfClose')) $('bfClose').onclick=function(){ EDIT.bill=false; clearDirty('bill'); $('billFormWrap').classList.add('hidden'); renderEditingBadge(); };
+      if($('bfCancel')) $('bfCancel').onclick=function(){
+        if(DIRTY.bill && !confirm('Discard unsaved changes to this bill?')) return;
+        EDIT.bill=false; clearDirty('bill');
+        (async function(){ await reloadOne('BILLS'); await reloadOne('BILL_ADDON_ITEMS'); $('billFormWrap').classList.add('hidden'); renderBills(); renderEditingBadge(); })();
+      };
+      if($('bfSave')) $('bfSave').onclick=function(){ saveBill(creating?null:billId); };
+      if($('bfUpload')){
+        $('bfUpload').onclick=function(){
+          if(!creating && billId!=null){
+            UPLOAD_TARGET={ table:'BILLS', col:'Bill_File', row:billId, after:function(){ showBillForm(billId); } };
+            document.getElementById('upfile').click();
+          } else { msg('save the bill first, then upload the file','warn'); }
+        };
+        document.getElementById('upfile').addEventListener('change', doUploadHosted);
+      }
+      wireDatePickers();
+      renderBillFiles(billId);
+      renderBillSections(billId, sym);
+      if(ed){
+        Array.prototype.forEach.call(document.querySelectorAll('#billForm input,#billForm select'), function(el){
+          var h=function(){ markDirty('bill', el, true); };
+          el.addEventListener('change', h); el.addEventListener('input', h);
+        });
+      }
+    }
+
+    function renderBillFiles(billId){
+      var box=$('billFiles'); if(!box) return;
+      box.innerHTML='';
+      if(billId==null) return;
+      var b=T['BILLS'], r=b.id.indexOf(billId); if(r<0) return;
+      var ids=cellAttIds(b.Bill_File?b.Bill_File[r]:null);
+      if(!ids.length){ box.innerHTML='<span class="text-[10px] text-emerald-400">no file attached</span>'; return; }
+      (async function(){
+        if(!ATKN){ try{ ATKN=await grist.docApi.getAccessToken({readOnly:true}); }catch(e){ return; } }
+        for(var i=0;i<ids.length;i++){
+          var a=document.createElement('a');
+          a.href=ATKN.baseUrl+'/attachments/'+ids[i]+'/download?auth='+ATKN.token;
+          a.target='_blank'; a.rel='noopener';
+          a.className='inline-flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2.5 py-1 hover:bg-emerald-100';
+          a.textContent='📎 Bill file '+(i+1);
+          box.appendChild(a);
+        }
+      })();
+    }
+
+    function renderBillSections(billId, sym){
+      var host=$('billSections'); if(!host) return;
+      if(billId==null){ host.innerHTML='<div class="text-[10px] text-emerald-500 mt-2">Save the bill first to add bill addons.</div>'; return; }
+      var b=T['BILLS'], r=b.id.indexOf(billId);
+      var total=(b.Total_Bill_Amt?b.Total_Bill_Amt[r]:0)||0;
+      var dp=(b.DP_Bill_Amt?b.DP_Bill_Amt[r]:0)||0;
+      var poAdd=(b.PO_Addon_Amt_Sum?b.PO_Addon_Amt_Sum[r]:0)||0;
+      var billAdd=(b.Bill_Addon_Sum?b.Bill_Addon_Sum[r]:0)||0;
+      var paid=(b.Bill_Paid_Sum?b.Bill_Paid_Sum[r]:0)||0;
+      var unbilled=(b.Unbilled_Shop_Amt?b.Unbilled_Shop_Amt[r]:0)||0;
+      var ed=!!EDIT.bill;
+
+      var html='<div class="mt-3 pt-2 border-t border-emerald-200">'+
+        '<div class="text-[9px] font-extrabold uppercase tracking-wider text-emerald-600 mb-1">Bill totals · '+esc(sym)+'</div>'+
+        '<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px">'+
+          statCard('DP bill', fmtC(dp,sym))+
+          statCard('PO addons '+(b.Include_PO_Addon&&b.Include_PO_Addon[r]?'(in)':'(out)'), fmtC(b.Include_PO_Addon&&b.Include_PO_Addon[r]?poAdd:0,sym))+
+          statCard('Bill addons', fmtC(billAdd,sym))+
+          statCard('Total bill', fmtC(total,sym),'ok')+
+          statCard('Paid / Unbilled', fmtC(paid,sym)+' / '+fmtC(unbilled,sym), paid>=total-0.5?'ok':'warn')+
+        '</div></div>';
+
+      html+='<div class="mt-3 pt-2 border-t border-emerald-200">'+
+        '<div class="flex items-center justify-between mb-1">'+
+          '<span class="text-[9px] font-extrabold uppercase tracking-wider text-emerald-600">Bill addons</span>'+
+          (ed?'<button id="bAddAddon" class="text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg px-3 py-1">+ Addon</button>':'')+
+        '</div><div id="bAddonRows"></div></div>';
+
+      host.innerHTML=html;
+      if($('bAddAddon')) $('bAddAddon').onclick=function(){ addBillAddon(billId); };
+      renderBillAddonRows(billId, sym, ed);
+    }
+
+    function renderBillAddonRows(billId, sym, ed){
+      var box=$('bAddonRows'); if(!box) return;
+      var a=T['BILL_ADDON_ITEMS'], rows=[];
+      for(var r=0;r<a.id.length;r++) if(a.Bill[r]===billId) rows.push(r);
+      if(!rows.length){ box.innerHTML='<div class="text-[11px] text-emerald-400 py-2">No bill addons</div>'; return; }
+      var html='';
+      for(var k=0;k<rows.length;k++){
+        var r=rows[k], id=a.id[r];
+        var aopts='<option value="">—</option>';
+        for(var i=0;i<T['ADDON_PRODUCTS'].id.length;i++){ var ap=T['ADDON_PRODUCTS'].id[i];
+          aopts+='<option value="'+ap+'"'+(ap===a.Addon_Product[r]?' selected':'')+'>'+esc(addonName(ap))+'</option>'; }
+        var amt=(a.Addon_Amt?a.Addon_Amt[r]:0)||0;
+        html+='<div style="display:flex;gap:6px;align-items:flex-end;flex-wrap:wrap;border:1px solid #d1fae5;border-radius:10px;padding:6px 8px;margin-bottom:5px;background:#fff">'+
+          '<label style="flex:1 1 140px;min-width:0;font-size:8.5px;font-weight:800;text-transform:uppercase;color:#10b981">Addon'+
+            '<select data-ba="'+id+'" data-f="Addon_Product" '+(ed?'':'disabled')+' class="mt-0.5 w-full border border-emerald-200 rounded-md px-1 py-0.5 text-xs bg-white min-w-0">'+aopts+'</select></label>'+
+          '<label style="flex:0 0 62px;font-size:8.5px;font-weight:800;text-transform:uppercase;color:#10b981">Qty'+
+            '<input data-ba="'+id+'" data-f="Addon_Qty" type="number" step="any" '+(ed?'':'disabled')+' value="'+num(a.Addon_Qty[r])+'" class="mt-0.5 w-full border border-emerald-200 rounded-md px-1 py-0.5 text-xs bg-white"></label>'+
+          '<label style="flex:0 0 96px;font-size:8.5px;font-weight:800;text-transform:uppercase;color:#10b981">U-Price'+
+            '<input data-ba="'+id+'" data-f="Addon_U_Price" type="number" step="any" '+(ed?'':'disabled')+' value="'+num(a.Addon_U_Price[r])+'" class="mt-0.5 w-full border border-emerald-200 rounded-md px-1 py-0.5 text-xs bg-white"></label>'+
+          '<label style="flex:1 1 120px;min-width:0;font-size:8.5px;font-weight:800;text-transform:uppercase;color:#10b981">Note'+
+            '<input data-ba="'+id+'" data-f="Addon_Note" '+(ed?'':'disabled')+' value="'+esc(a.Addon_Note?a.Addon_Note[r]:'')+'" class="mt-0.5 w-full border border-emerald-200 rounded-md px-1 py-0.5 text-xs bg-white min-w-0"></label>'+
+          '<div style="flex:0 0 auto;text-align:right">'+
+            '<div style="font-size:8.5px;font-weight:800;text-transform:uppercase;color:#10b981">Amount</div>'+
+            '<div style="font-size:11.5px;font-weight:800;color:#047857;white-space:nowrap">'+fmtC(amt,sym)+'</div></div>'+
+          (ed?'<button data-badel="'+id+'" class="text-red-500 hover:text-red-700 text-sm pb-1" title="Delete addon">✕</button>':'')+
+        '</div>';
+      }
+      box.innerHTML=html;
+      if(!ed) return;
+      Array.prototype.forEach.call(box.querySelectorAll('[data-ba]'), function(el){
+        el.onchange=function(){
+          var id=Number(el.getAttribute('data-ba')), f=el.getAttribute('data-f'), v=el.value;
+          var flds={}; flds[f] = (f==='Addon_Product') ? (v===''?null:Number(v)) : (f==='Addon_Note' ? v : (v===''?null:Number(v)));
+          (async function(){
+            try{ await grist.docApi.applyUserActions([['UpdateRecord','BILL_ADDON_ITEMS',id,flds]]); await audit('BILL_ADDON_ITEMS',id,'','Edited','bill addon updated'); }
+            catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+            await reloadOne('BILL_ADDON_ITEMS'); await reloadOne('BILLS');
+            showBillForm(billId); renderBills();
+          })();
+        };
+      });
+      Array.prototype.forEach.call(box.querySelectorAll('[data-badel]'), function(bt){
+        bt.onclick=function(){
+          if(!confirm('Delete this bill addon?')) return;
+          (async function(){
+            try{ await grist.docApi.applyUserActions([['RemoveRecord','BILL_ADDON_ITEMS',Number(bt.getAttribute('data-badel'))]]); }
+            catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+            await reloadOne('BILL_ADDON_ITEMS'); await reloadOne('BILLS');
+            showBillForm(billId); renderBills();
+          })();
+        };
+      });
+    }
+    async function addBillAddon(billId){
+      try{
+        await grist.docApi.applyUserActions([['AddRecord','BILL_ADDON_ITEMS',null,{ Bill:billId, Addon_Qty:1, Addon_U_Price:0 }]]);
+        await reloadOne('BILL_ADDON_ITEMS'); await reloadOne('BILLS');
+        showBillForm(billId); renderBills();
+      }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+    }
+
+    async function saveBill(billId){
+      var dSec=isoFromText($('bfDate').value);
+      if(dSec==null){ msg('bill date is required','err'); return; }
+      if(isNaN(dSec)){ msg('Bill Date must be YYYY-MM-DD','err'); return; }
+      var dpp=Number($('bfDPP').value)||0, dpf=Number($('bfDPF').value)||0;
+      if(dpp>0 && dpf>0){ msg('DP (1 = 100%) and DP Fix — only one may be filled','err'); return; }
+      var fields={ Bill_Date:dSec, DP_Bill_Percent:dpp, DP_Bill_Fix:dpf,
+        Include_PO_Addon:$('bfAddon').checked };
+      msg(billId?'saving bill…':'creating bill…');
+      try{
+        if(billId){
+          await grist.docApi.applyUserActions([['UpdateRecord','BILLS',billId,fields]]);
+          await audit('BILLS',billId,billLabel(billId),'Edited','bill updated');
+          DIRTYH.bill=false; clearDirty('bill'); EDIT.bill=false; msg('bill saved','ok');
+        } else {
+          fields.Purchase_Order = po;
+          await grist.docApi.applyUserActions([['AddRecord','BILLS',null,fields]]);
+          await reloadOne('BILLS');
+          var b=T['BILLS'], best=null;
+          for(var i=0;i<b.id.length;i++) if(b.Purchase_Order[i]===po && (best==null||b.id[i]>best)) best=b.id[i];
+          await audit('BILLS',best,billLabel(best),'Created','bill created');
+          DIRTYH.bill=false; clearDirty('bill');
+          msg('bill created '+billLabel(best),'ok');
+          await reloadOne('BILLS');
+          renderBills();
+          EDIT.bill=false;                // creation is done — open the bill in view mode
+          showBillForm(best);
+          return;
+        }
+      }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); return; }
+      await reloadOne('BILLS'); renderBills();
+      showBillForm(billId);
+    }
+
+    async function delBill(billId){
+      if(!canEditPurch()){ msg('no rights','err'); return; }
+      var b=T['BILLS'], r=b.id.indexOf(billId); if(r<0) return;
+      if((b.Bill_Paid_Sum?b.Bill_Paid_Sum[r]:0)>0){ msg('cannot delete — bill already has payouts','err'); return; }
+      if(!confirm('Delete bill '+billLabel(billId)+'?')) return;
+      msg('deleting…');
+      try{
+        await grist.docApi.applyUserActions([['RemoveRecord','BILLS',billId]]);
+        await audit('BILLS',billId,billLabel(billId),'Deleted','bill deleted');
+        msg('bill deleted','ok');
+      }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+      CUR_BILL=null; $('billFormWrap').classList.add('hidden');
+      await reloadOne('BILLS'); renderBills();
+    }
+
+    // ================= start =================
+    (async function(){
+      await identity();
+      await loadRole();
+      $('who').textContent = (me.userId!=null?'uid:'+me.userId:'anon')+'  →  '+ROLE+
+        '  ·  ven:'+(may('see_ven_cost')?1:0)+' editPurch:'+(may('can_edit_purchase')?1:0);
+      await refresh();
+      setTab('po');
+      wirePOPicker();
+      var nb=$('btnNewBill'); if(nb) nb.onclick=function(){ guardUnsaved(function(){ showBillForm(null); }); };
+    })();
+  </script>
+</body>
+</html>

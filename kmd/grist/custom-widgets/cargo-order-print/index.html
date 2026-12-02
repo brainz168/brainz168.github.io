@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Cargo Order — Customer Copy</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  @page { size: A4 landscape; margin: 8mm; }
+
+  @media print {
+    html, body { height: auto !important; min-height: 100% !important; overflow: visible !important;
+      background: #fff !important; padding: 0 !important; margin: 0 !important; }
+    #app { max-width: none !important; width: 100% !important; }
+    .sheet { box-shadow: none !important; border: 0 !important; border-radius: 0 !important; }
+    .print-hidden { display: none !important; }
+    .info-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap-x: 1rem !important; gap-y: 0.5rem !important; }
+    .stats-grid { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; gap: 0.5rem !important; }
+    .print-section { padding-top: 0.5rem !important; padding-bottom: 0.5rem !important; }
+    .overflow-x-auto { overflow: visible !important; }
+    table { width: 100% !important; table-layout: auto !important; }
+    th { white-space: nowrap !important; }
+    td { word-break: break-word !important; overflow-wrap: anywhere !important; }
+    thead { display: table-header-group !important; }
+    tr { break-inside: avoid !important; page-break-inside: avoid !important; }
+  }
+
+  .hdr { background-image: linear-gradient(to right, #14532d, #166534); background-color: #166534; }
+</style>
+</head>
+<body class="bg-slate-100 p-3 text-slate-800 sm:p-6">
+
+<button onclick="window.print()" class="print-hidden fixed bottom-6 left-6 z-50 rounded-lg bg-green-800 px-5 py-3 text-sm font-bold text-white shadow-xl hover:bg-green-700 focus:outline-none">
+  Print / Save PDF
+</button>
+
+<textarea id="cargo-data" style="display:none">{{ record.Cargo_Order_Customer_Ref | default: records[0].Cargo_Order_Customer_Ref | json }}</textarea>
+
+<div id="app" class="mx-auto max-w-[1200px]"></div>
+
+<script>
+(function () {
+  const ESC = { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' };
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
+  const toNum = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+
+  const num = (v, maxFrac = 2) => {
+    if (v === null || v === undefined || v === '') return '—';
+    const n = Number(v); if (!Number.isFinite(n)) return '—';
+    return n.toLocaleString('en-US', { maximumFractionDigits: maxFrac });
+  };
+  const num3 = (v) => num(v, 3);
+
+  // currency-aware money: Rp has no decimals, others 2
+  const money = (v, sym) => {
+    const s = String(sym || '');
+    const d = /^(Rp|IDR)$/i.test(s) ? 0 : 2;
+    if (v === null || v === undefined || v === '') return s + ' 0';
+    const n = Number(v); if (!Number.isFinite(n)) return '—';
+    return s + ' ' + n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  };
+
+  const sum = (arr, key) => arr.reduce((a, r) => a + toNum(r[key]), 0);
+  const first = (a, b) => (a === null || a === undefined ? b : a);
+
+  const dims = (r) => {
+    const p = [r.L_Cm, r.W_Cm, r.H_Cm];
+    if (p.every((v) => v === null || v === undefined || v === '')) return '—';
+    return p.map((v) => num(v, 3)).join(' x ');
+  };
+
+  const fmtDate = (v) => {
+    if (v === null || v === undefined || v === '') return '—';
+    if (typeof v === 'number') {
+      const d = new Date(v < 1e11 ? v * 1000 : v);
+      if (!isNaN(d)) return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+    const s = String(v);
+    const d = new Date(s.length === 10 ? s + 'T00:00:00' : s);
+    if (!isNaN(d)) return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    return s;
+  };
+
+  function tryParseOnce(txt) {
+    if (!txt || typeof txt !== 'string') return undefined;
+    try { return JSON.parse(txt); } catch (e) {}
+    try {
+      const normalized = txt
+        .replace(/\bTrue\b/g, 'true').replace(/\bFalse\b/g, 'false').replace(/\bNone\b/g, 'null')
+        .replace(/datetime\.date\((\d+),\s*(\d+),\s*(\d+)\)/g, '"$1-$2-$3"')
+        .replace(/datetime\.datetime\((\d+),\s*(\d+),\s*(\d+),\s*(\d+),\s*(\d+)(?:,\s*(\d+))?\)/g, '"$1-$2-$3T$4:$5:$6"')
+        .replace(/'/g, '"');
+      return JSON.parse(normalized);
+    } catch (e) {}
+    return undefined;
+  }
+  function parsePayload(raw) {
+    if (raw === null || raw === undefined) return null;
+    let txt = String(raw).trim();
+    if (!txt || txt === 'null') return null;
+    let cur = txt;
+    for (let i = 0; i < 3; i++) {
+      const p = tryParseOnce(cur);
+      if (p === undefined) return null;
+      if (typeof p !== 'string') return (p && typeof p === 'object' && !Array.isArray(p)) ? p : null;
+      cur = p;
+    }
+    return null;
+  }
+
+  function renderEmpty(raw, message) {
+    const preview = raw ? String(raw).trim().slice(0, 300) : '';
+    document.getElementById('app').innerHTML = `
+      <div class="rounded-xl border border-amber-300 bg-amber-50 px-6 py-10 text-center">
+        <div class="text-sm font-semibold uppercase tracking-wider text-amber-700">No cargo order data</div>
+        <div class="mt-2 text-sm text-amber-800">${esc(message)}</div>
+        ${preview ? `<pre class="mx-auto mt-4 max-w-2xl max-h-40 overflow-auto whitespace-pre-wrap rounded border border-amber-200 bg-white px-3 py-2 text-left text-[11px] text-slate-700">${esc(preview)}</pre>` : ''}
+      </div>`;
+  }
+
+  function render(d) {
+    const rows = Array.isArray(d.Packing_List) ? d.Packing_List : [];
+    const services = Array.isArray(d.Service_List) ? d.Service_List : [];
+    const sym = d.Currency_Symbol || '';
+
+    const sColly = sum(rows, 'Colly_Qty');
+    const sCbm = sum(rows, 'Total_CBM');
+    const sGw = sum(rows, 'Total_GW_Kg');
+    const sVol = sum(rows, 'Total_Vol_Weight');
+
+    const totalColly = num(first(d.Total_Colly, sColly), 0);
+    const totalCbm = num3(first(d.Total_CBM, sCbm));
+    const gwCalc = toNum(first(d.Total_GW_Kg, sGw));
+    const manualW = toNum(d.Manual_Total_Weight);
+    const displayGw = num3(manualW > 0 ? manualW : gwCalc);
+    const gwStat = manualW > 0 ? 'manual' : 'calculated';
+    const totalVol = num3(first(d.Total_Vol_Weight, sVol));
+
+    const mode = String(d.Cargo_Loading_By || '').toUpperCase();
+    const showCbm = mode !== 'AIR';
+    const showVol = mode === 'AIR';
+
+    const th = 'px-2 py-2 text-[10px] font-semibold uppercase tracking-wider text-slate-600';
+    const dash0 = (v) => toNum(v) > 0 ? num3(v) : '—';
+
+    const head = `
+      <tr class="bg-slate-100 text-left">
+        <th class="${th}">#</th>
+        <th class="${th}">Colly</th>
+        <th class="${th}">Product description</th>
+        <th class="${th} text-right">Prod qty</th>
+        <th class="${th} text-right">Colly qty</th>
+        <th class="${th} text-right">Dims (cm)</th>
+        ${showCbm ? `<th class="${th} text-right">CBM / colly</th><th class="${th} text-right">Total CBM</th>` : ''}
+        <th class="${th} text-right">GW / colly (kg)</th><th class="${th} text-right">Total GW (kg)</th>
+        ${showVol ? `<th class="${th} text-right">Vol / colly (kg)</th><th class="${th} text-right">Total Vol (kg)</th>` : ''}
+      </tr>`;
+
+    const body = rows.map((r, i) => `
+      <tr class="border-t border-slate-200 align-top">
+        <td class="px-2 py-2 text-slate-400">${i + 1}</td>
+        <td class="px-2 py-2">
+          <div class="font-medium text-slate-800">${esc(r.Label_Display || '—')}</div>
+          ${r.Entry_Warehouse_No ? `<div class="text-[11px] text-slate-500">WH: ${esc(r.Entry_Warehouse_No)}</div>` : ''}
+          ${r.Notes ? `<div class="text-[11px] text-slate-500">${esc(r.Notes)}</div>` : ''}
+        </td>
+        <td class="px-2 py-2">
+          <div class="font-medium text-slate-800">${esc(r.Product_Desc || '—')}</div>
+          ${(r.Product_Material || r.Product_UOM) ? `<div class="text-[11px] text-slate-500">${[r.Product_Material, r.Product_UOM].filter(Boolean).map(esc).join(' · ')}</div>` : ''}
+        </td>
+        <td class="whitespace-nowrap px-2 py-2 text-right text-slate-700">${toNum(r.Prod_Qty) > 0 ? num(r.Prod_Qty, 0) : '—'}</td>
+        <td class="whitespace-nowrap px-2 py-2 text-right font-medium">${num(r.Colly_Qty, 0)}<span class="ml-1 text-[11px] font-normal text-slate-500">${esc(r.Colly_UOM || '')}</span></td>
+        <td class="whitespace-nowrap px-2 py-2 text-right text-slate-600">${dims(r)}</td>
+        ${showCbm ? `<td class="px-2 py-2 text-right text-slate-600">${num3(r.CBM_Per_Colly)}</td><td class="px-2 py-2 text-right font-semibold">${num3(r.Total_CBM)}</td>` : ''}
+        <td class="px-2 py-2 text-right text-slate-600">${dash0(r.GW_Kg)}</td>
+        <td class="px-2 py-2 text-right font-semibold">${dash0(r.Total_GW_Kg)}</td>
+        ${showVol ? `<td class="px-2 py-2 text-right text-slate-600">${num3(r.Vol_Weight)}</td><td class="px-2 py-2 text-right font-semibold">${num3(r.Total_Vol_Weight)}</td>` : ''}
+      </tr>`).join('');
+
+    const cols = 6 + (showCbm ? 2 : 0) + 2 + (showVol ? 2 : 0);
+    const foot = `
+      <tr class="border-t-2 border-slate-300 bg-slate-50 font-semibold">
+        <td colspan="4" class="px-2 py-2 text-right">TOTAL</td>
+        <td class="px-2 py-2 text-right">${totalColly}</td>
+        <td></td>
+        ${showCbm ? `<td></td><td class="px-2 py-2 text-right">${totalCbm}</td>` : ''}
+        <td></td><td class="px-2 py-2 text-right">${displayGw}</td>
+        ${showVol ? `<td></td><td class="px-2 py-2 text-right">${totalVol}</td>` : ''}
+      </tr>`;
+
+    const info = [
+      ['Sales order', d.SO_ID],
+      ['Marking code', d.Marking_Code],
+      ['Container', d.Container_Size ? d.Container_Size + "'" : '—'],
+    ];
+    const infoHtml = info.map(([k, v]) => `
+      <div class="min-w-0">
+        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">${esc(k)}</div>
+        <div class="truncate text-sm font-medium text-slate-800" title="${esc(v ?? '—')}">${esc(v ?? '—')}</div>
+      </div>`).join('');
+
+    document.getElementById('app').innerHTML = `
+    <div class="sheet mx-auto overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+
+      <!-- header -->
+      <div class="hdr px-6 py-4 text-white">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-[0.2em] text-green-200">Cargo order</div>
+            <div class="text-2xl font-extrabold leading-tight">${esc(d.Cargo_Order_ID || '—')}</div>
+            <div class="text-sm font-semibold text-green-100">${esc(d.Customer_Name || '')}</div>
+          </div>
+          <div class="text-right text-[11px] leading-5 text-green-100">
+            <div>Packing date <span class="font-semibold text-white">${fmtDate(d.Packing_Date)}</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- info -->
+      <div class="info-grid grid grid-cols-2 gap-x-4 gap-y-2 border-b border-slate-200 px-6 py-4 sm:grid-cols-3 lg:grid-cols-3">
+        ${infoHtml}
+      </div>
+
+      <!-- stats -->
+      <div class="stats-grid grid grid-cols-2 gap-2 border-b border-slate-200 px-6 py-3 sm:grid-cols-3 lg:grid-cols-6">
+        <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Colly</div>
+          <div class="text-lg font-bold leading-tight">${totalColly}</div>
+        </div>
+        <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Total CBM</div>
+          <div class="text-lg font-bold leading-tight">${totalCbm} <span class="text-[11px] font-normal text-slate-500">m³</span></div>
+        </div>
+        <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Total GW</div>
+          <div class="text-lg font-bold leading-tight">${displayGw} <span class="text-[11px] font-normal text-slate-500">kg</span></div>
+          <div class="text-[10px] text-slate-500">${gwStat}</div>
+        </div>
+        <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Vol. weight</div>
+          <div class="text-lg font-bold leading-tight">${totalVol} <span class="text-[11px] font-normal text-slate-500">kg</span></div>
+        </div>
+        <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-emerald-600">Chargeable CBM</div>
+          <div class="text-lg font-bold leading-tight text-emerald-900">${num3(d.Charge_CBM)} <span class="text-[11px] font-normal text-emerald-700">m³</span></div>
+        </div>
+        <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-emerald-600">Chargeable weight</div>
+          <div class="text-lg font-bold leading-tight text-emerald-900">${num3(d.Charge_Weight)} <span class="text-[11px] font-normal text-emerald-700">kg</span></div>
+        </div>
+      </div>
+
+      <!-- packing list -->
+      <div class="overflow-x-auto px-6 py-4 print-section">
+        <div class="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">Packing list</div>
+        <table class="w-full border-collapse text-sm">
+          <thead>${head}</thead>
+          <tbody>${body || `<tr><td colspan="${cols}" class="px-2 py-4 text-center text-slate-400">No packing rows</td></tr>`}${rows.length ? foot : ''}</tbody>
+        </table>
+      </div>
+
+      <!-- notes -->
+      ${(d.Cus_Notes || d.Packing_Notes || d.Notes_From_Origin) ? `
+      <div class="border-t border-slate-200 px-6 py-4 print-section">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          ${[['Notes (customer)', d.Cus_Notes], ['Packing notes', d.Packing_Notes], ['Notes from origin', d.Notes_From_Origin]]
+            .filter(([, v]) => v)
+            .map(([k, v]) => `<div><div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">${esc(k)}</div>
+              <div class="text-sm text-slate-700">${esc(v)}</div></div>`).join('')}
+        </div>
+      </div>` : ''}
+
+    </div>`;
+  }
+
+  const raw = document.getElementById('cargo-data').value;
+  const data = parsePayload(raw);
+  if (!data) renderEmpty(raw, 'Select a cargo order in the table on the left.');
+  else render(data);
+})();
+</script>
+</body>
+</html>

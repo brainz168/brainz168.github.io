@@ -1,0 +1,2917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Finance Workbench</title>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<style>
+input,select,textarea{color:#111827}
+input::placeholder{color:#9ca3af}
+input:disabled,select:disabled{color:#4b5563;background:#f8fafc}
+input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+input[type=number]{-moz-appearance:textfield}
+</style>
+</head>
+<body class="bg-emerald-50 text-slate-900 p-4" style="font-family:ui-sans-serif,system-ui,sans-serif;">
+  <div class="max-w-6xl mx-auto">
+    <div class="flex items-center justify-between mb-3">
+      <h1 class="text-xl font-extrabold tracking-tight text-emerald-900">💰 Finance Workbench</h1>
+      <div class="flex items-center gap-2">
+        <div id="hdTags" class="flex items-center gap-2"></div>
+        <span id="who" class="text-xs font-bold bg-white border border-emerald-200 rounded-full px-3 py-1 text-emerald-700">…</span>
+      </div>
+    </div>
+
+    <section class="bg-white rounded-xl border border-emerald-200 p-4">
+      <div id="msg" class="mb-2" style="display:none"></div>
+
+      <div class="flex items-center gap-1 mb-3 border-b border-emerald-200" id="tabBar">
+        <button data-tab="payments"    class="tabbtn px-3 py-1.5 text-xs font-extrabold rounded-t-lg">Payments</button>
+        <button data-tab="receivables" class="tabbtn px-3 py-1.5 text-xs font-extrabold rounded-t-lg">Receivables</button>
+        <button data-tab="payouts"     class="tabbtn px-3 py-1.5 text-xs font-extrabold rounded-t-lg">Payouts</button>
+        <button data-tab="payables"    class="tabbtn px-3 py-1.5 text-xs font-extrabold rounded-t-lg">Payables</button>
+        <button data-tab="cash"        class="tabbtn px-3 py-1.5 text-xs font-extrabold rounded-t-lg">Cash &amp; FX</button>
+        <button data-tab="docs"        class="tabbtn px-3 py-1.5 text-xs font-extrabold rounded-t-lg">Documents</button>
+      </div>
+
+      <!-- ================= PAYMENTS ================= -->
+      <div id="tab-payments">
+        <div class="flex items-center gap-2 mb-3 flex-wrap">
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">Find payment</span>
+          <input id="paySearch" type="text" autocomplete="off" placeholder="Payment ID / customer…"
+                 class="w-64 border border-emerald-200 rounded-lg px-2 py-1.5 text-sm bg-white text-emerald-900">
+          <select id="payStatus" class="border border-emerald-200 rounded-lg px-2 py-1.5 text-xs bg-white text-emerald-900">
+            <option value="">All statuses</option><option value="Draft">Draft</option>
+            <option value="Posted">Posted</option><option value="Canceled">Canceled</option>
+          </select>
+          <button id="btnNewPay" class="text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg px-3 py-1.5">+ New payment</button>
+          <span id="payChip" class="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-full px-2.5 py-1"></span>
+        </div>
+        <div id="payList"></div>
+        <div id="payDetail" class="hidden"></div>
+      </div>
+
+      <!-- ================= RECEIVABLES ================= -->
+      <div id="tab-receivables" class="hidden">
+        <div class="flex items-center gap-2 mb-3 flex-wrap">
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">Find invoice</span>
+          <input id="arSearch" type="text" autocomplete="off" placeholder="Invoice ID / customer…"
+                 class="w-64 border border-emerald-200 rounded-lg px-2 py-1.5 text-sm bg-white text-emerald-900">
+          <select id="arType" class="border border-emerald-200 rounded-lg px-2 py-1.5 text-xs bg-white text-emerald-900">
+            <option value="">All types</option><option value="INV">Sales invoices</option><option value="CRG">Cargo invoices</option>
+          </select>
+          <select id="arBucket" class="border border-emerald-200 rounded-lg px-2 py-1.5 text-xs bg-white text-emerald-900">
+            <option value="">All buckets</option><option value="current">Current</option>
+            <option value="1-30">1-30</option><option value="31-60">31-60</option>
+            <option value="61-90">61-90</option><option value="90+">90+</option>
+          </select>
+          <select id="arStatus" class="border border-emerald-200 rounded-lg px-2 py-1.5 text-xs bg-white text-emerald-900">
+            <option value="">Posted only</option><option value="ALL">All statuses</option>
+            <option value="Draft">Draft</option><option value="Posted">Posted</option>
+            <option value="Canceled">Canceled</option>
+          </select>
+          <label class="text-[11px] font-bold text-emerald-700 flex items-center gap-1">
+            <input id="arOpenOnly" type="checkbox" checked class="h-3.5 w-3.5"> open only</label>
+          <span id="arChip" class="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-full px-2.5 py-1"></span>
+        </div>
+        <div id="arGrid"></div>
+        <div id="arDetail" class="hidden"></div>
+      </div>
+
+      <!-- ================= PAYOUTS ================= -->
+      <div id="tab-payouts" class="hidden">
+        <div class="flex items-center gap-2 mb-3 flex-wrap">
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">Find payout</span>
+          <input id="poSearch" type="text" autocomplete="off" placeholder="Payout ID / vendor / cargo…"
+                 class="w-64 border border-emerald-200 rounded-lg px-2 py-1.5 text-sm bg-white text-emerald-900">
+          <select id="poStatus" class="border border-emerald-200 rounded-lg px-2 py-1.5 text-xs bg-white text-emerald-900">
+            <option value="">All statuses</option><option value="Draft">Draft</option>
+            <option value="Posted">Posted</option><option value="Canceled">Canceled</option>
+          </select>
+          <button id="btnNewPo" class="text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg px-3 py-1.5">+ New vendor payout</button>
+          <button id="btnNewCpo" class="text-xs font-bold bg-teal-700 hover:bg-teal-800 text-white rounded-lg px-3 py-1.5">+ New cargo payout</button>
+          <span id="poChip" class="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-full px-2.5 py-1"></span>
+        </div>
+        <div id="poList"></div>
+        <div id="poDetail" class="hidden"></div>
+      </div>
+      <!-- ================= PAYABLES ================= -->
+      <div id="tab-payables" class="hidden">
+        <div class="flex items-center gap-2 mb-3 flex-wrap">
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">Find bill</span>
+          <input id="apSearch" type="text" autocomplete="off" placeholder="Bill ID / vendor / cargo…"
+                 class="w-64 border border-emerald-200 rounded-lg px-2 py-1.5 text-sm bg-white text-emerald-900">
+          <select id="apType" class="border border-emerald-200 rounded-lg px-2 py-1.5 text-xs bg-white text-emerald-900">
+            <option value="">All types</option><option value="BILL">Vendor bills</option><option value="CRG">Cargo bills</option>
+          </select>
+          <select id="apBucket" class="border border-emerald-200 rounded-lg px-2 py-1.5 text-xs bg-white text-emerald-900">
+            <option value="">All buckets</option><option value="current">Current</option>
+            <option value="1-30">1-30</option><option value="31-60">31-60</option>
+            <option value="61-90">61-90</option><option value="90+">90+</option>
+          </select>
+          <select id="apStatus" class="border border-emerald-200 rounded-lg px-2 py-1.5 text-xs bg-white text-emerald-900">
+            <option value="">Posted only</option><option value="ALL">All statuses</option>
+            <option value="Draft">Draft</option><option value="Posted">Posted</option>
+            <option value="Canceled">Canceled</option>
+          </select>
+          <label class="text-[11px] font-bold text-emerald-700 flex items-center gap-1">
+            <input id="apOpenOnly" type="checkbox" checked class="h-3.5 w-3.5"> open only</label>
+        </div>
+        <div id="apGrid"></div>
+        <div id="apDetail" class="hidden"></div>
+      </div>
+
+      <!-- ================= CASH & FX ================= -->
+      <div id="tab-cash" class="hidden">
+        <div class="flex items-center gap-2 mb-3 flex-wrap">
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">Window</span>
+          <select id="cashMonths" class="border border-emerald-200 rounded-lg px-2 py-1.5 text-xs bg-white text-emerald-900">
+            <option value="6">6 months</option><option value="12" selected>12 months</option><option value="24">24 months</option>
+          </select>
+          <span class="text-[11px] font-bold text-emerald-700">cash in = posted customer payments · cash out = posted payouts</span>
+        </div>
+        <div id="cashGrid"></div>
+      </div>
+
+      <!-- ================= DOCUMENTS REGISTER ================= -->
+      <div id="tab-docs" class="hidden">
+        <div class="flex items-center gap-1 mb-3 border-b border-emerald-100" id="docTypeBar">
+          <button data-doctype="INV"  class="doctbtn px-3 py-1 text-[11px] font-extrabold rounded-t-lg">Invoices</button>
+          <button data-doctype="BILL" class="doctbtn px-3 py-1 text-[11px] font-extrabold rounded-t-lg">Bills</button>
+          <button data-doctype="CRGINV" class="doctbtn px-3 py-1 text-[11px] font-extrabold rounded-t-lg">Cargo Invoices</button>
+          <button data-doctype="CRGBILL" class="doctbtn px-3 py-1 text-[11px] font-extrabold rounded-t-lg">Cargo Bills</button>
+        </div>
+        <div class="flex items-center gap-2 mb-3 flex-wrap">
+          <input id="docSearch" type="text" autocomplete="off" placeholder="Search document / party…"
+                 class="w-64 border border-emerald-200 rounded-lg px-2 py-1.5 text-sm bg-white text-emerald-900">
+          <select id="docStatus" class="border border-emerald-200 rounded-lg px-2 py-1.5 text-xs bg-white text-emerald-900">
+            <option value="ALL">All statuses</option><option value="Posted">Posted</option>
+            <option value="Draft">Draft</option><option value="Canceled">Canceled</option>
+          </select>
+          <select id="docParty" class="max-w-[200px] border border-emerald-200 rounded-lg px-2 py-1.5 text-xs bg-white text-emerald-900"></select>
+          <select id="docYear" class="border border-emerald-200 rounded-lg px-2 py-1.5 text-xs bg-white text-emerald-900"></select>
+          <span id="docChip" class="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-full px-2.5 py-1"></span>
+        </div>
+        <div id="docGrid"></div>
+        <div id="docDetail" class="hidden"></div>
+      </div>
+    </section>
+  </div>
+
+  <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
+  <script>
+    // required before any docApi call (fetchTable returns nothing until this resolves)
+    grist.ready({ requiredAccess: 'full' });
+
+    // ================== kit ==================
+    var T = {};
+    ['CUSTOMERS','CURRENCIES','BANK_ACCOUNTS','CUSTOMER_PAYMENTS','CUSTOMER_PAY_TO_INVOICES',
+     'CUSTOMER_PAY_TO_CARGO_INVOICES','INVOICES','CARGO_INVOICES','ROLES','TEAM_MEMBERS',
+     'TEAM_ROLE_MEMBERS','AUDIT_LOG'].forEach(function(t){ T[t]={ id:[] }; });
+
+    var ROLE=null, CAP={}, me={ userId:null, email:null };
+    var $=function(id){ return document.getElementById(id); };
+    function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+    function fmt(n){ return n==null||isNaN(n)?'—':new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(n); }
+    function fmtq(n){ if(n==null||isNaN(n)) return '—';
+      return new Intl.NumberFormat('en-US',{maximumFractionDigits:3}).format(Math.round(n*1000)/1000); }
+    function moneyDec(sym){ return /^(Rp|IDR)$/i.test(String(sym||''))?0:2; }
+    function fmtM(n,sym){ if(n==null||isNaN(n)) return '—'; var d=moneyDec(sym);
+      return new Intl.NumberFormat('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}).format(n); }
+    function dateStr(v){
+      if(v==null||v==='') return '';
+      var d = (typeof v==='number') ? new Date(v<1e11?v*1000:v) : new Date(String(v).length===10?String(v)+'T00:00:00':String(v));
+      return isNaN(d) ? '' : d.toISOString().slice(0,10);
+    }
+    function fmtDate(v){ var s=dateStr(v); if(!s) return '—';
+      var d=new Date(s+'T00:00:00');
+      return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}); }
+    function todayEpoch(){ var d=new Date(); d.setHours(0,0,0,0); return Math.floor(d.getTime()/1000); }
+    function q(v){ return (v==null||isNaN(v))?0:Number(v); }
+    function refIds(cell){
+      if(cell==null) return [];
+      if(typeof cell==='object' && !Array.isArray(cell) && cell.rowIds) return cell.rowIds.filter(function(x){ return typeof x==='number'; });
+      if(Array.isArray(cell)){ var out=[]; for(var i=0;i<cell.length;i++){ var v=cell[i];
+        if(typeof v==='number') out.push(v); else if(Array.isArray(v)) for(var j=0;j<v.length;j++) if(typeof v[j]==='number') out.push(v[j]); }
+        return out; }
+      if(typeof cell==='number') return [cell];
+      return [];
+    }
+    function msg(text, kind){
+      var el=$('msg'); if(!el) return;
+      if(!text){ el.style.display='none'; el.innerHTML=''; return; }
+      var bg = kind==='err' ? '#fef2f2' : (kind==='ok' ? '#ecfdf5' : '#f0f9ff');
+      var bd = kind==='err' ? '#fecaca' : (kind==='ok' ? '#a7f3d0' : '#bae6fd');
+      var fg = kind==='err' ? '#991b1b' : (kind==='ok' ? '#047857' : '#075985');
+      el.style.display='block';
+      el.innerHTML='<div style="background:'+bg+';border:1px solid '+bd+';color:'+fg+';border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;display:flex;justify-content:space-between;gap:10px">'+
+        '<span>'+esc(text)+'</span><button id="msgClose" style="font-weight:800;opacity:.6">✕</button></div>';
+      var cb=$('msgClose'); if(cb) cb.onclick=function(){ el.style.display='none'; el.innerHTML=''; };
+    }
+
+    // ---- role ----
+    function may(cap){ return !!CAP[cap]; }
+    function b64url(s){ s=s.replace(/-/g,'+').replace(/_/g,'/'); var b=atob(s),o='';
+      for(var i=0;i<b.length;i++) o+='%'+('00'+b.charCodeAt(i).toString(16)).slice(-2); return decodeURIComponent(o); }
+    async function identity(){
+      try{
+        var i=await grist.docApi.getAccessToken({readOnly:true});
+        var p=JSON.parse(b64url(i.token.split('.')[1]));
+        me.userId = p.userId!=null ? Number(p.userId) : null;
+        me.docId  = p.docId||null;
+        me.email  = p.email||null;
+      }catch(e){ me.userId=null; }
+    }
+    async function loadRole(){
+      var keys=['see_ven_cost','see_cus_price','see_margin','see_cargo_price','can_edit_sales','can_edit_purchase',
+                'can_edit_cargo','can_edit_finance','can_edit_warehouse','can_post','can_approve',
+                'see_cargo_cus_price','see_cargo_ven_cost','can_edit_cargo_sales','can_edit_cargo_purchase',
+                'can_edit_cargo_packing','can_post_cargo'];
+      keys.forEach(function(k){ CAP[k]=false; }); ROLE='';
+      try{
+        var rm=T['ROLES'], mm=T['TEAM_MEMBERS'], rel=T['TEAM_ROLE_MEMBERS'];
+        var midx=-1;
+        for(var i=0;i<mm.id.length;i++){ if(me.userId && mm.User_Id[i]===me.userId){ midx=i; break; } }
+        if(midx<0 || !mm.Active || !mm.Active[midx]){ ROLE='VIEWER'; return; }
+        var memberId=mm.id[midx], roles={};
+        for(var j=0;j<rel.id.length;j++) if(rel.Member[j]===memberId && (!rel.Active || rel.Active[j]===1)) roles[rel.Role[j]]=1;
+        var names=[];
+        for(var k2=0;k2<rm.id.length;k2++){
+          if(!roles[rm.id[k2]]) continue;
+          names.push(rm.Role[k2]||'');
+          for(var c=0;c<keys.length;c++){ if(rm[keys[c]] && rm[keys[c]][k2]===1) CAP[keys[c]]=true; }
+        }
+        ROLE = names.join(', ') || 'VIEWER';
+      }catch(e){ ROLE='VIEWER'; }
+    }
+
+    // ---- data ----
+    var FULL={};
+    async function ensureTable(tid){
+      if(FULL[tid]) return FULL[tid];
+      try{
+        var cols=await grist.docApi.fetchTable(tid);
+        if(cols && cols.id){ for(var k in cols) if(!cols[k]) cols[k]=[]; FULL[tid]=cols; T[tid]=cols; return cols; }
+      }catch(e){ /* fall through to an empty cache */ }
+      FULL[tid]={ id:[] }; T[tid]=FULL[tid];
+      return FULL[tid];
+    }
+    function invalidate(tid){ delete FULL[tid]; }
+
+    function custName(id){ var c=T['CUSTOMERS']; if(!c) return ''; var i=c.id.indexOf(id); return i<0?'':(c.Full_Name[i]||('#'+id)); }
+    function bankName(id){ var b=T['BANK_ACCOUNTS']; if(!b||id==null) return '';
+      var i=b.id.indexOf(id); if(i<0) return '';
+      if(b.Display && b.Display[i]) return b.Display[i];
+      return (b.Bank_Code&&b.Bank_Code[i]?b.Bank_Code[i]+' ':'')+(b.Bank_Acc_Name&&b.Bank_Acc_Name[i]?b.Bank_Acc_Name[i]:('#'+id)); }
+    function curSymById(id){ var c=T['CURRENCIES']; if(!c||id==null) return ''; var i=c.id.indexOf(id); return i<0?'':(c.Symbol?c.Symbol[i]:''); }
+    function curNameById(id){ var c=T['CURRENCIES']; if(!c||id==null) return ''; var i=c.id.indexOf(id); return i<0?'':(c.Name?c.Name[i]:''); }
+    function curRefByName(name){ var c=T['CURRENCIES']; if(!c||!name) return null;
+      for(var i=0;i<c.id.length;i++) if(String(c.Name[i]).toUpperCase()===String(name).toUpperCase()) return c.id[i];
+      return null; }
+    function vendorName(id){ var v=T['VENDORS']; if(!v||id==null) return ''; var i=v.id.indexOf(id);
+      return i<0?'':(v.Vendor_Name[i]||v.Vendor_Name_zh[i]||('#'+id)); }
+    function cargoName(id){ var c=T['CARGOS']; if(!c||id==null) return ''; var i=c.id.indexOf(id);
+      return i<0?'':(c.Name[i]||c.Name_zh[i]||('#'+id)); }
+
+
+    // ---- who did what (derived from AUDIT_LOG via *Created/Posted/Canceled_By) ----
+    function actorTxt(tbl,row){
+      if(!tbl || row==null || row<0) return '';
+      var parts=[];
+      if(tbl.Created_By && tbl.Created_By[row])  parts.push('created '+tbl.Created_By[row]+(tbl.Created_At&&tbl.Created_At[row]?' '+fmtDate(tbl.Created_At[row]):''));
+      if(tbl.Posted_By && tbl.Posted_By[row])    parts.push('posted '+tbl.Posted_By[row]+(tbl.Posted_At&&tbl.Posted_At[row]?' '+fmtDate(tbl.Posted_At[row]):''));
+      if(tbl.Canceled_By && tbl.Canceled_By[row]) parts.push('canceled '+tbl.Canceled_By[row]);
+      return parts.join('  ·  ');
+    }
+    function actorHtml(tbl,row){
+      var t=actorTxt(tbl,row);
+      return t ? '<div class="text-[9px] mt-0.5 truncate" style="color:#94a3b8">'+esc(t)+'</div>' : '';
+    }
+
+    async function audit(table, rowId, label, action, detail){
+      try{
+        await grist.docApi.applyUserActions([['AddRecord','AUDIT_LOG',null,{
+          Table:table, Row_Id:rowId, Label:String(label||''), Action:action,
+          Detail:String(detail||''), User_Email:me.email||'', At:Math.floor(Date.now()/1000)
+        }]]);
+      }catch(e){}
+    }
+
+    // ================== RECEIPTS (attachments) ==================
+    var ATKN=null;
+    function cellAttIds(cell){
+      if(cell==null) return [];
+      if(typeof cell==='object' && cell.rowIds){ var a=[]; for(var i=0;i<cell.rowIds.length;i++) a.push(cell.rowIds[i]); return a; }
+      if(Array.isArray(cell)){ var ids=[];
+        for(var i2=0;i2<cell.length;i2++){ var v=cell[i2];
+          if(typeof v==='number') ids.push(v);
+          else if(Array.isArray(v)){ for(var j=0;j<v.length;j++) if(typeof v[j]==='number') ids.push(v[j]); } }
+        return ids.filter(function(x,k,arr){ return arr.indexOf(x)===k; }); }
+      if(typeof cell==='object' && cell.display){ var o=[]; for(var i3=0;i3<cell.display.length;i3++) if(typeof cell.display[i3]==='number') o.push(cell.display[i3]); return o; }
+      return [];
+    }
+    function attToken(){ if(ATKN) return Promise.resolve(ATKN);
+      return grist.docApi.getAccessToken({readOnly:true}).then(function(t){ ATKN=t; return t; }); }
+    function attUrl(kn, aid, inline){ return kn.baseUrl+'/attachments/'+aid+'/download?auth='+encodeURIComponent(kn.token)+(inline?'&inline=1':''); }
+    function isImgExt(e){ return /^(png|jpe?g|gif|webp|bmp|svg|avif)$/i.test(String(e||'').replace(/^\./,'')); }
+
+    var PDFJS_P=null;
+    function pdfjs(){
+      if(PDFJS_P) return PDFJS_P;
+      PDFJS_P=new Promise(function(res,rej){
+        if(window.pdfjsLib) return res(window.pdfjsLib);
+        var src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+        var sc=document.createElement('script'); sc.src=src;
+        sc.onload=function(){
+          try{ window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; }catch(e){}
+          res(window.pdfjsLib);
+        };
+        sc.onerror=function(){ rej(new Error('pdf.js unavailable')); };
+        document.head.appendChild(sc);
+      });
+      return PDFJS_P;
+    }
+
+    async function findUploaded(ageMs, name){
+      ageMs=ageMs||60000;
+      var t=await grist.docApi.fetchTable('_grist_Attachments');
+      var ids=t.id||[], up=t.timeUploaded||[], nm=t.fileName||[], best=-1, bestNamed=-1, now=Date.now();
+      for(var i=0;i<ids.length;i++){
+        if(typeof up[i]==='number' && (now-up[i])<ageMs){
+          if(best<0 || ids[i]>ids[best]) best=i;
+          if(name && nm[i]===name && (bestNamed<0 || ids[i]>ids[bestNamed])) bestNamed=i;
+        }
+      }
+      var pick=bestNamed>=0?bestNamed:(best>=0?best:-1);
+      return pick<0?null:ids[pick];
+    }
+
+    function attMeta0(){ return ensureTable('_grist_Attachments'); }
+    function receiptChip(tbl,row){
+      if(!tbl||row==null||row<0) return '';
+      var n=cellAttIds(tbl.Receipt_List?tbl.Receipt_List[row]:null).length;
+      return n?'<span class="text-[9px] font-extrabold rounded-full px-1.5 py-[1px]" style="background:#ecfdf5;border:1px solid #a7f3d0;color:#047857" title="receipts attached">📎 '+n+'</span>':'';
+    }
+
+    // containerId holds the receipts; tbl/row identify the record; reload() re-renders the detail
+    async function mountReceipts(containerId, tblName, rowId, isEdit, canEdit, reload){
+      var box=document.getElementById(containerId); if(!box) return;
+      var tbl=T[tblName]; if(!tbl) tbl=await ensureTable(tblName);
+      var r=tbl.id.indexOf(rowId); if(r<0){ box.innerHTML=''; return; }
+      var ids=cellAttIds(tbl.Receipt_List?tbl.Receipt_List[r]:null);
+
+      var meta={};
+      if(ids.length){
+        try{ var at=await attMeta0();
+          for(var i=0;i<ids.length;i++){ var k=at.id.indexOf(ids[i]);
+            if(k>=0) meta[ids[i]]={ name:at.fileName?at.fileName[k]:('#'+ids[i]), ext:at.fileExt?at.fileExt[k]:'',
+                                    size:at.fileSize?at.fileSize[k]:0 };
+          } }catch(e){}
+      }
+      var kn=null; if(ids.length){ try{ kn=await attToken(); }catch(e){} }
+
+      var h='<div class="flex items-center justify-between mt-4 mb-1">'+
+        '<span class="text-[10px] font-extrabold uppercase tracking-wider" style="color:#047857">Receipts ('+ids.length+')</span>'+
+        (canEdit&&isEdit
+          ? '<label class="cursor-pointer text-xs font-bold bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-50 rounded-lg px-3 py-1">＋ Upload receipt'+
+              '<input id="rcptFile" type="file" multiple accept="image/*,application/pdf" class="hidden"></label>'
+          : '')+
+      '</div>';
+
+      if(!ids.length){
+        h+='<div class="text-[11px] py-1" style="color:#94a3b8">'+
+            (canEdit&&isEdit?'No receipt yet — upload a photo or PDF of the transfer.':'No receipt attached.')+'</div>';
+      } else {
+        h+='<div class="flex flex-wrap gap-2">';
+        ids.forEach(function(aid){
+          var m=meta[aid]||{name:'#'+aid,ext:''};
+          h+='<div class="relative rounded-lg overflow-hidden" data-att="'+aid+'" data-ext="'+esc(m.ext||'')+'" data-name="'+esc(m.name)+'" '+
+              'style="border:1px solid #d1fae5;background:#fff;width:90px;cursor:zoom-in" title="'+esc(m.name)+' — click to open">'+
+              '<div class="att-thumb flex items-center justify-center" style="height:100px;background:#f8fafc">'+
+                '<span class="text-[9px] font-bold" style="color:#cbd5e1">…</span></div>'+
+              '<div class="text-[8.5px] font-bold px-1 py-0.5 truncate" style="color:#334155;border-top:1px solid #e2e8f0">'+esc(m.name||'file')+'</div>'+
+              (canEdit&&isEdit
+                ? '<button data-attdel="'+aid+'" title="Remove" class="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-white/95 border border-red-200 text-red-500 text-[10px] font-bold leading-none">✕</button>'
+                : '')+
+            '</div>';
+        });
+        h+='</div>';
+      }
+      box.innerHTML=h;
+
+      /* ---- thumbnails ---- */
+      var tiles=box.querySelectorAll('[data-att]');
+      Array.prototype.forEach.call(tiles, function(el){
+        var aid=Number(el.getAttribute('data-att'));
+        var ext=(el.getAttribute('data-ext')||'').toLowerCase();
+        var nm=el.getAttribute('data-name')||'file';
+        var th=el.querySelector('.att-thumb');
+        if(!kn){ th.innerHTML='<span style="font-size:18px">📎</span>'; return; }
+        var url=attUrl(kn, aid, false);
+        if(isImgExt(ext)){
+          var img=new Image();
+          img.style.cssText='width:100%;height:100px;object-fit:cover;display:block';
+          img.onload=function(){ th.innerHTML=''; th.appendChild(img); };
+          img.onerror=function(){ th.innerHTML='<span style="font-size:18px">🖼</span>'; };
+          img.src=url;
+        } else if(ext==='pdf'){
+          th.innerHTML='<span class="text-[9px] font-extrabold" style="color:#b91c1c">PDF…</span>';
+          (async function(){
+            try{
+              var lib=await pdfjs();
+              var buf=await new Promise(function(res,rej){
+                var xhr=new XMLHttpRequest(); xhr.open('GET',url); xhr.responseType='arraybuffer';
+                xhr.onload=function(){ xhr.status===200?res(xhr.response):rej(new Error('http '+xhr.status)); };
+                xhr.onerror=function(){ rej(new Error('net')); }; xhr.send();
+              });
+              var pdf=await lib.getDocument({data:buf}).promise;
+              var page=await pdf.getPage(1);
+              var vp0=page.getViewport({scale:1});
+              var sc=Math.min(90/vp0.width, 100/vp0.height);
+              var vp=page.getViewport({scale:sc});
+              var cv=document.createElement('canvas'); cv.width=Math.ceil(vp.width); cv.height=Math.ceil(vp.height);
+              cv.style.cssText='display:block;background:#fff';
+              await page.render({canvasContext:cv.getContext('2d'), viewport:vp}).promise;
+              th.innerHTML=''; th.appendChild(cv);
+            }catch(e){
+              th.innerHTML='<div class="text-center"><div style="font-size:20px">📄</div><div class="text-[8px] font-extrabold" style="color:#b91c1c">PDF</div></div>';
+            }
+          })();
+        } else {
+          var e2=ext?ext.toUpperCase():'FILE';
+          th.innerHTML='<div class="text-center"><div style="font-size:20px">📎</div><div class="text-[8px] font-extrabold" style="color:#64748b">'+esc(e2)+'</div></div>';
+        }
+      });
+
+      /* ---- open ---- */
+      Array.prototype.forEach.call(tiles, function(el){
+        el.onclick=function(ev){
+          if(ev.target.closest('[data-attdel]')) return;
+          if(!kn) return;
+          window.open(attUrl(kn, Number(el.getAttribute('data-att')), false), '_blank');
+        };
+      });
+
+      /* ---- remove ---- */
+      Array.prototype.forEach.call(box.querySelectorAll('[data-attdel]'), function(btn){
+        btn.onclick=async function(ev){
+          ev.stopPropagation();
+          var aid=Number(btn.getAttribute('data-attdel'));
+          if(!confirm('Remove this receipt from the record?\n\nThe file stays in the document (Attachments) but is no longer linked.')) return;
+          var rest=ids.filter(function(x){ return x!==aid; });
+          try{
+            await grist.docApi.applyUserActions([['UpdateRecord', tblName, rowId, { Receipt_List: rest.length?['L'].concat(rest):null }]]);
+            await audit(tblName, rowId, '', 'Receipt removed', 'attachment #'+aid);
+            invalidate(tblName); msg('receipt removed','ok');
+          }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+          await reload();
+        };
+      });
+
+      /* ---- upload ---- */
+      var input=box.querySelector('#rcptFile');
+      if(input) input.onchange=async function(){
+        var files=[].slice.call(input.files||[]);
+        if(!files.length) return;
+        var tk=null; try{ tk=await grist.docApi.getAccessToken({readOnly:false}); }catch(e){ msg('no write token','err'); return; }
+        var added=[];
+        for(var q2=0;q2<files.length;q2++){
+          var file=files[q2];
+          msg('uploading '+file.name+'…');
+          var status=await new Promise(function(res){
+            var fd=new FormData(); fd.append('upload', file, file.name);
+            var xhr=new XMLHttpRequest();
+            xhr.open('POST', tk.baseUrl+'/attachments?auth='+encodeURIComponent(tk.token));
+            xhr.setRequestHeader('X-Requested-With','XMLHttpRequest');
+            xhr.onload=function(){ res(xhr.status); };
+            xhr.onerror=function(){ res(-1); };
+            xhr.send(fd);
+          });
+          if(status!==200){ msg('upload refused for '+file.name+' ('+status+')','err'); return; }
+          var real=await findUploaded(90000, file.name) || await findUploaded(90000);
+          if(!real){ msg('Grist accepted the file but no attachment row matched','err'); return; }
+          added.push(Number(real));
+        }
+        if(!added.length){ msg('nothing uploaded','err'); return; }
+        try{
+          await grist.docApi.applyUserActions([['UpdateRecord', tblName, rowId, { Receipt_List:['L'].concat(ids.concat(added)) }]]);
+          await audit(tblName, rowId, '', 'Receipt uploaded', added.length+' file(s)');
+          invalidate(tblName); invalidate('_grist_Attachments'); ATKN=null;
+          msg('receipt attached ✓','ok');
+        }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+        await reload();
+      };
+    }
+
+    // ================== PAYMENTS ==================
+    var pay=null, PAY_LIST=[], PAY_HINT='', PAY_TIMER=null, PAY_PICK=false;
+
+    async function loadPayments(){
+      T['CUSTOMER_PAYMENTS']=await ensureTable('CUSTOMER_PAYMENTS');
+      await ensureTable('CUSTOMERS'); T['CUSTOMERS']=FULL['CUSTOMERS']||T['CUSTOMERS'];
+      var f=T['CUSTOMER_PAYMENTS'];
+      var term=($('paySearch')?$('paySearch').value.trim():'').toLowerCase();
+      var stat=$('payStatus')?$('payStatus').value:'';
+      PAY_LIST=[];
+      for(var r=0;r<f.id.length;r++){
+        var st=f.Status?f.Status[r]:'';
+        if(stat && st!==stat) continue;
+        if(term){
+          var hay=((f.Payment_ID?f.Payment_ID[r]:'')+' '+custName(f.Customer?f.Customer[r]:null)).toLowerCase();
+          if(hay.indexOf(term)<0) continue;
+        }
+        PAY_LIST.push(r);
+      }
+      PAY_LIST.sort(function(a,b){ return (f.id[b]||0)-(f.id[a]||0); });
+      PAY_LIST=PAY_LIST.slice(0,80);
+      PAY_HINT=(term?'matches for "'+term+'"':'recent')+(stat?(' · '+stat):'');
+      paintPayments();
+      return f;
+    }
+
+    function payStatusChip(st){
+      var tone = st==='Posted' ? ['#d1fae5','#047857'] : st==='Canceled' ? ['#fee2e2','#991b1b'] : ['#fef3c7','#92400e'];
+      return '<span class="text-[9px] font-extrabold uppercase rounded-full px-2 py-[1px]" style="background:'+tone[0]+';color:'+tone[1]+'">'+esc(st||'—')+'</span>';
+    }
+
+    function paintPayments(){
+      var box=$('payList'); if(!box) return;
+      var f=T['CUSTOMER_PAYMENTS']||{id:[]};
+      var out='';
+      if(!PAY_LIST.length){
+        out='<div class="text-xs text-emerald-400 py-4 text-center">No payments match</div>';
+      } else {
+        var totAmt=0, totRem=0;
+        out='<div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400 mb-1">'+esc(PAY_HINT)+' · '+PAY_LIST.length+'</div>';
+        for(var k=0;k<PAY_LIST.length;k++){
+          var r=PAY_LIST[k], id=f.id[r];
+          var amt=q(f.Payment_Amt_IDR?f.Payment_Amt_IDR[r]:0), rem=q(f.Remaining_Amt?f.Remaining_Amt[r]:0);
+          totAmt+=amt; totRem+=rem;
+          var st=f.Status?f.Status[r]:'';
+          out+='<button type="button" data-pay="'+id+'" class="w-full text-left border rounded-xl mb-2 '+
+            (id===pay?'border-emerald-400 bg-emerald-50':'border-emerald-100 bg-white hover:bg-emerald-50/70')+'">'+
+            '<div class="flex items-start justify-between gap-3 px-3 py-2">'+
+              '<div class="min-w-0" style="flex:1 1 320px">'+
+                '<div class="flex items-center gap-2 flex-wrap">'+
+                  '<span class="text-[13px] font-extrabold" style="color:#065f46">'+esc(f.Payment_ID?f.Payment_ID[r]:('#'+id))+'</span>'+
+                  payStatusChip(st)+receiptChip(f,r)+
+                  '<span class="text-[11px] font-bold truncate" style="color:#047857">'+esc(custName(f.Customer?f.Customer[r]:null)||'—')+'</span>'+
+                '</div>'+
+                '<div class="text-[10px] mt-1" style="color:#64748b">'+
+                  fmtDate(f.Payment_Date?f.Payment_Date[r]:null)+' · '+esc(bankName(f.Bank_Receiver?f.Bank_Receiver[r]:null)||'no bank')+
+                '</div>'+
+                actorHtml(f,r)+
+              '</div>'+
+              '<div class="flex items-center gap-4 text-right" style="flex:0 0 auto">'+
+                '<div><div class="text-[8px] font-extrabold uppercase" style="color:#94a3b8">amount (IDR)</div>'+
+                  '<div class="text-[13px] font-extrabold tabular-nums" style="color:#065f46">Rp '+fmtM(amt,'Rp')+'</div></div>'+
+                '<div><div class="text-[8px] font-extrabold uppercase" style="color:#94a3b8">unallocated</div>'+
+                  '<div class="text-[13px] font-extrabold tabular-nums" style="color:'+(rem>0.004?'#b45309':'#047857')+'">Rp '+fmtM(rem,'Rp')+'</div></div>'+
+              '</div>'+
+            '</div></button>';
+        }
+        var chip=$('payChip');
+        if(chip) chip.textContent = PAY_LIST.length+' payment'+(PAY_LIST.length===1?'':'s')+' · total Rp '+fmtM(totAmt,'Rp')+' · unallocated Rp '+fmtM(totRem,'Rp');
+      }
+      box.innerHTML=out;
+      Array.prototype.forEach.call(box.querySelectorAll('[data-pay]'), function(b){
+        b.onclick=function(){
+          var id=Number(b.getAttribute('data-pay'));
+          if(id===pay) return;
+          EDIT.pay=false; pay=id; PAY_PICK=false; renderPayDetail(id);
+        };
+      });
+    }
+
+    var EDIT={ pay:false };
+
+    function payField(label, viewHtml, editHtml, span){
+      var isEdit=EDIT.pay;
+      return '<div style="min-width:0;'+(span>1?'grid-column:span '+span:'')+'">'+
+        '<div style="font-size:8.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#34d399">'+label+'</div>'+
+        (isEdit? editHtml : '<div class="flex items-center" style="min-height:24px;font-size:12px;font-weight:700;color:#065f46">'+viewHtml+'</div>')+
+      '</div>';
+    }
+
+    async function renderPayDetail(id){
+      var box=$('payDetail'); if(!box) return;
+      if(id==null){ box.innerHTML=''; box.classList.add('hidden'); if($('payList')) $('payList').classList.remove('hidden'); return; }
+      var f=T['CUSTOMER_PAYMENTS']; var i=f.id.indexOf(id); if(i<0) return;
+      if($('payList')) $('payList').classList.add('hidden');
+      box.classList.remove('hidden');
+
+      T['CUSTOMER_PAY_TO_INVOICES']       = await ensureTable('CUSTOMER_PAY_TO_INVOICES');
+      T['CUSTOMER_PAY_TO_CARGO_INVOICES'] = await ensureTable('CUSTOMER_PAY_TO_CARGO_INVOICES');
+      T['INVOICES']=await ensureTable('INVOICES');
+      T['CARGO_INVOICES']=await ensureTable('CARGO_INVOICES');
+      T['BANK_ACCOUNTS']=await ensureTable('BANK_ACCOUNTS');
+      T['CURRENCIES']=await ensureTable('CURRENCIES');
+      T['CUSTOMERS']=await ensureTable('CUSTOMERS');
+
+      var isEdit=EDIT.pay, st=f.Status?f.Status[i]:'';
+      var amt=q(f.Payment_Amt_IDR?f.Payment_Amt_IDR[i]:0);
+      var dist=q(f.Distributed_Amt?f.Distributed_Amt[i]:0);
+      var rem=q(f.Remaining_Amt?f.Remaining_Amt[i]:0);
+      var canFin=may('can_edit_finance');
+
+      var h='<div class="flex items-center justify-between gap-3 flex-wrap mb-3 pb-2" style="border-bottom:1px solid #d1fae5">'+
+        '<div class="flex items-center gap-2 min-w-0 flex-wrap">'+
+          '<button id="payBack" class="text-xs font-extrabold text-emerald-800 bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 rounded-lg px-2.5 py-1 whitespace-nowrap">← Back to list</button>'+
+          '<span class="text-base font-extrabold" style="color:#065f46">'+esc(f.Payment_ID?f.Payment_ID[i]:('#'+id))+'</span>'+
+          '<span class="text-xs font-bold" style="color:#047857">'+esc(custName(f.Customer?f.Customer[i]:null)||'—')+'</span>'+
+          payStatusChip(st)+
+        '</div>'+
+        '<div class="flex items-center gap-2">'+
+          (canFin&&!isEdit?'<button id="payEdit" class="text-xs font-bold bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-50 rounded-lg px-3 py-1">✎ Edit</button>':'')+
+          (canFin&&!isEdit&&st==='Draft'?'<button id="payPost" class="text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg px-3 py-1">✔ Post</button>':'')+
+          (canFin&&isEdit&&st!=='Canceled'?'<button id="payCancel" class="text-xs font-bold bg-white border border-amber-300 text-amber-800 hover:bg-amber-50 rounded-lg px-3 py-1">⊘ Cancel</button>':'')+
+        '</div></div>';
+
+      var fc='mt-0.5 w-full min-w-0 border border-emerald-200 rounded-md px-1.5 py-[3px] text-[12px] bg-white text-gray-900';
+      function custSel(fid,cur){
+        var o='<option value="">—</option>', c=T['CUSTOMERS'];
+        for(var z=0;z<c.id.length;z++){ var vid=c.id[z];
+          o+='<option value="'+vid+'"'+(vid===cur?' selected':'')+'>'+esc(c.Full_Name[z]||('#'+vid))+'</option>'; }
+        return '<select id="'+fid+'" class="'+fc+'">'+o+'</select>';
+      }
+      function bankSel(fid,cur){
+        var o='<option value="">—</option>', b=T['BANK_ACCOUNTS'];
+        for(var z=0;z<b.id.length;z++){ var vid=b.id[z];
+          o+='<option value="'+vid+'"'+(vid===cur?' selected':'')+'>'+esc((b.Display&&b.Display[z])||b.Bank_Acc_ID&&b.Bank_Acc_ID[z]||('#'+vid))+'</option>'; }
+        return '<select id="'+fid+'" class="'+fc+'">'+o+'</select>';
+      }
+
+      h+='<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px 14px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:10px 12px">'+
+        payField('Customer', esc(custName(f.Customer?f.Customer[i]:null)), custSel('pfCust', f.Customer?f.Customer[i]:null), 2)+
+        payField('Payment date', esc(fmtDate(f.Payment_Date?f.Payment_Date[i]:null)), '<input id="pfDate" type="date" value="'+dateStr(f.Payment_Date?f.Payment_Date[i]:null)+'" class="'+fc+'">')+
+        payField('Amount (IDR)', 'Rp '+fmtM(amt,'Rp'), '<input id="pfAmt" type="number" step="any" value="'+q(amt)+'" class="'+fc+' text-right tabular-nums">')+
+        payField('Bank receiver', esc(bankName(f.Bank_Receiver?f.Bank_Receiver[i]:null)||'—'), bankSel('pfBank', f.Bank_Receiver?f.Bank_Receiver[i]:null), 2)+
+        payField('Reconciliation date', esc(fmtDate(f.Reconciliation_Date?f.Reconciliation_Date[i]:null)), '<input id="pfRecon" type="date" value="'+dateStr(f.Reconciliation_Date?f.Reconciliation_Date[i]:null)+'" class="'+fc+'">')+
+        payField('Status', payStatusChip(st), '<span class="text-[11px] font-bold" style="color:#047857">'+(st||'—')+' (use Post / Cancel)</span>')+
+      '</div>';
+
+      // money summary
+      h+='<div class="grid gap-2 mt-3" style="grid-template-columns:repeat(3,minmax(0,1fr))">'+
+        '<div class="rounded-xl p-2.5" style="border:1px solid #bbf7d0;background:#f7fef9"><div class="text-[9px] font-extrabold uppercase" style="color:#047857">amount</div>'+
+          '<div class="text-sm font-extrabold tabular-nums" style="color:#065f46">Rp '+fmtM(amt,'Rp')+'</div></div>'+
+        '<div class="rounded-xl p-2.5" style="border:1px solid #bae6fd;background:#f0f9ff"><div class="text-[9px] font-extrabold uppercase" style="color:#0369a1">allocated</div>'+
+          '<div class="text-sm font-extrabold tabular-nums" style="color:#075985">Rp '+fmtM(dist,'Rp')+'</div></div>'+
+        '<div class="rounded-xl p-2.5" style="border:1px solid #fde68a;background:#fffbeb"><div class="text-[9px] font-extrabold uppercase" style="color:#b45309">unallocated</div>'+
+          '<div class="text-sm font-extrabold tabular-nums" style="color:'+(rem>0.004?'#b45309':'#047857')+'">Rp '+fmtM(rem,'Rp')+'</div></div>'+
+      '</div>';
+
+      if(isEdit){
+        h+='<div class="flex flex-wrap items-center justify-end gap-2 mt-2">'+
+             '<button id="pfSave" class="text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg px-3 py-1.5">Save payment</button>'+
+             '<button id="pfCancel" class="text-xs font-bold bg-white border border-slate-300 text-slate-600 hover:bg-slate-50 rounded-lg px-3 py-1.5">Cancel edit</button>'+
+           '</div>';
+      }
+
+      // allocations
+      var ai=T['CUSTOMER_PAY_TO_INVOICES']||{id:[]}, ci=T['CUSTOMER_PAY_TO_CARGO_INVOICES']||{id:[]};
+      var rows=[];
+      for(var a=0;a<ai.id.length;a++) if(ai.Payment[a]===id) rows.push({ kind:'INV', r:a, id:ai.id[a], doc:ai.Invoice[a], amt:q(ai.Pay_To_Invoice_IDR[a]) });
+      for(var b=0;b<ci.id.length;b++) if(ci.Payment[b]===id) rows.push({ kind:'CRG', r:b, id:ci.id[b], doc:ci.Cargo_Invoice[b], amt:q(ci.Pay_To_Cargo_Invoice_IDR[b]) });
+
+      h+='<div id="rcptBox"></div>';
+
+      h+='<div class="flex items-center justify-between mt-4 mb-1">'+
+        '<span class="text-[10px] font-extrabold uppercase tracking-wider" style="color:#047857">Allocations ('+rows.length+')</span>'+
+        (canFin&&isEdit&&st!=='Canceled'?'<button id="payAlloc" class="text-xs font-bold bg-sky-700 hover:bg-sky-800 text-white rounded-lg px-3 py-1">+ Allocate</button>':'')+
+      '</div>';
+
+      // hoisted: used by the picker AND by the allocations table below
+      var inv=T['INVOICES']||{id:[]}, cinv=T['CARGO_INVOICES']||{id:[]};
+      if(PAY_PICK){
+        var cust=f.Customer?f.Customer[i]:null;
+        var opts='<option value="">pick an open document…</option>', cnt=0;
+        var allocated={}; for(var z3=0;z3<rows.length;z3++) allocated[rows[z3].kind+':'+rows[z3].doc]=1;
+        for(var x=0;x<inv.id.length;x++){
+          if(inv.Customer && inv.Customer[x]!==cust) continue;
+          if((inv.Status?inv.Status[x]:'')!=='Posted') continue;
+          if(q(inv.Unpaid_Sum?inv.Unpaid_Sum[x]:0)<=0.004) continue;
+          if(allocated['INV:'+inv.id[x]]) continue;
+          opts+='<option value="INV:'+inv.id[x]+'">INV '+esc(inv.Invoice_ID?inv.Invoice_ID[x]:('#'+inv.id[x]))+' · unpaid Rp '+fmtM(q(inv.Unpaid_Sum?inv.Unpaid_Sum[x]:0),'Rp')+'</option>';
+          cnt++;
+        }
+        for(var y=0;y<cinv.id.length;y++){
+          if((cinv.Status?cinv.Status[y]:'')!=='Posted') continue;
+          var cl=refIds(cinv.Customer_List?cinv.Customer_List[y]:null);
+          if(cust!=null && cl.indexOf(cust)<0) continue;
+          if(q(cinv.Unpaid_Sum?cinv.Unpaid_Sum[y]:0)<=0.004) continue;
+          if(allocated['CRG:'+cinv.id[y]]) continue;
+          opts+='<option value="CRG:'+cinv.id[y]+'">CRG '+esc(cinv.Cargo_Invoice_ID?cinv.Cargo_Invoice_ID[y]:('#'+cinv.id[y]))+' · unpaid Rp '+fmtM(q(cinv.Unpaid_Sum?cinv.Unpaid_Sum[y]:0),'Rp')+'</option>';
+          cnt++;
+        }
+        h+='<div class="rounded-lg p-2 mb-2" style="background:#f0f9ff;border:1px solid #bae6fd">'+
+          '<div class="flex flex-wrap items-end gap-2">'+
+            '<div style="flex:2 1 260px;min-width:0"><div class="text-[8.5px] font-extrabold uppercase" style="color:#0369a1">Document</div>'+
+              '<select id="paDoc" class="mt-0.5 w-full border border-sky-200 rounded-md px-1.5 py-[3px] text-[12px] bg-white text-gray-900">'+opts+'</select></div>'+
+            '<div style="flex:0 0 140px"><div class="text-[8.5px] font-extrabold uppercase" style="color:#0369a1">Amount (IDR)</div>'+
+              '<input id="paAmt" type="number" step="any" value="'+q(rem>0?rem:0)+'" class="mt-0.5 w-full border border-sky-200 rounded-md px-1.5 py-[3px] text-[12px] text-right tabular-nums">'+
+              '<div class="text-[9px] mt-0.5" style="color:#64748b">unallocated: Rp '+fmtM(rem,'Rp')+'</div></div>'+
+            (cnt?'<button id="paAdd" class="text-xs font-bold bg-sky-700 hover:bg-sky-800 text-white rounded-lg px-3 py-1.5">Add</button>'
+                :'<span class="text-[11px] font-bold" style="color:#b45309">no open documents for this customer</span>')+
+            '<button id="paClose" class="text-xs font-bold bg-white border border-slate-300 text-slate-600 rounded-lg px-2 py-1.5">✕</button>'+
+          '</div></div>';
+      }
+
+      if(rows.length){
+        h+='<div class="rounded-lg overflow-hidden" style="border:1px solid #e0f2fe"><table class="w-full text-xs border-collapse table-fixed">'+
+          '<colgroup><col style="width:18%"><col style="width:34%"><col style="width:16%"><col style="width:17%"><col style="width:15%">'+(canFin&&isEdit&&st!=='Canceled'?'<col style="width:4%">':'')+'</colgroup>'+
+          '<thead><tr class="bg-sky-100/70" style="color:#0c4a6e">'+
+          '<th class="text-left py-1.5 pl-2 text-[8.5px] font-extrabold uppercase">Type</th>'+
+          '<th class="text-left py-1.5 text-[8.5px] font-extrabold uppercase">Document</th>'+
+          '<th class="text-right py-1.5 text-[8.5px] font-extrabold uppercase">Doc total (IDR)</th>'+
+          '<th class="text-right py-1.5 text-[8.5px] font-extrabold uppercase">Allocated</th>'+
+          '<th class="text-right py-1.5 pr-2 text-[8.5px] font-extrabold uppercase">Doc unpaid</th>'+
+          (canFin&&isEdit&&st!=='Canceled'?'<th></th>':'')+'</tr></thead><tbody>';
+        for(var z4=0;z4<rows.length;z4++){
+          var row=rows[z4], docRow, label, total, unpaid, link;
+          if(row.kind==='INV'){
+            docRow=inv.id.indexOf(row.doc);
+            label=docRow>=0&&inv.Invoice_ID?inv.Invoice_ID[docRow]:('#'+row.doc);
+            total=docRow>=0?q(inv.Total_Invoice_IDR?inv.Total_Invoice_IDR[docRow]:0):0;
+            unpaid=docRow>=0?q(inv.Unpaid_Sum?inv.Unpaid_Sum[docRow]:0):0;
+            link=docRow>=0&&inv.Link?inv.Link[docRow]:'';
+          } else {
+            docRow=cinv.id.indexOf(row.doc);
+            label=docRow>=0&&cinv.Cargo_Invoice_ID?cinv.Cargo_Invoice_ID[docRow]:('#'+row.doc);
+            total=docRow>=0?q(cinv.Total_Invoice_IDR?cinv.Total_Invoice_IDR[docRow]:0):0;
+            unpaid=docRow>=0?q(cinv.Unpaid_Sum?cinv.Unpaid_Sum[docRow]:0):0;
+            link=docRow>=0&&cinv.Link?cinv.Link[docRow]:'';
+          }
+          h+='<tr class="border-t border-sky-100">'+
+            '<td class="py-1 pl-2"><span class="text-[9px] font-extrabold uppercase rounded px-1.5 py-[1px]" style="background:'+(row.kind==='INV'?'#e0f2fe':'#ecfeff')+';color:'+(row.kind==='INV'?'#075985':'#0e7490')+'">'+(row.kind==='INV'?'INV':'CRG-INV')+'</span></td>'+
+            '<td class="py-1 truncate font-bold" style="color:#0c4a6e">'+esc(label||('#'+row.doc))+'</td>'+
+            '<td class="py-1 text-right tabular-nums" style="color:#475569">Rp '+fmtM(total,'Rp')+'</td>'+
+            '<td class="py-1 text-right tabular-nums font-extrabold" style="color:#065f46">Rp '+fmtM(row.amt,'Rp')+'</td>'+
+            '<td class="py-1 pr-2 text-right tabular-nums" style="color:'+(unpaid>0.004?'#b91c1c':'#047857')+'">Rp '+fmtM(unpaid,'Rp')+'</td>'+
+            (canFin&&isEdit&&st!=='Canceled'?'<td class="text-center"><button data-allocdel="'+row.kind+':'+row.id+'" class="text-red-400 hover:text-red-600">✕</button></td>':'')+
+          '</tr>';
+        }
+        h+='</tbody></table></div>';
+      } else {
+        h+='<div class="text-[11px] text-emerald-400 py-2">Nothing allocated yet'+(rem>0?' · Rp '+fmtM(rem,'Rp')+' still unallocated':'')+'</div>';
+      }
+
+      if(f.Val_Error && f.Val_Error[i]){
+        h+='<div class="rounded-lg px-2 py-1.5 mt-2 text-[11px] font-bold" style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b">⚠ validation: canceled with allocations, or over-allocated, or amount missing</div>';
+      }
+
+      box.innerHTML=h;
+      mountReceipts('rcptBox','CUSTOMER_PAYMENTS',id,isEdit,canFin,async function(){
+        invalidate('CUSTOMER_PAYMENTS'); await loadPayments(); renderPayDetail(id);
+      });
+
+      // ---- wiring ----
+      if($('payBack')) $('payBack').onclick=function(){ EDIT.pay=false; PAY_PICK=false; pay=null; $('payDetail').classList.add('hidden'); $('payDetail').innerHTML=''; $('payList').classList.remove('hidden'); loadPayments(); };
+      if($('payEdit')) $('payEdit').onclick=function(){ EDIT.pay=true; renderPayDetail(id); };
+      if($('pfCancel')) $('pfCancel').onclick=function(){ EDIT.pay=false; renderPayDetail(id); };
+      if($('pfSave')) $('pfSave').onclick=function(){ savePayment(id); };
+      if($('payPost')) $('payPost').onclick=function(){
+        (async function(){
+          try{ await grist.docApi.applyUserActions([['UpdateRecord','CUSTOMER_PAYMENTS',id,{Status:'Posted'}]]);
+            await audit('CUSTOMER_PAYMENTS',id,f.Payment_ID?f.Payment_ID[i]:('#'+id),'Posted','payment posted');
+            msg('payment posted','ok'); }
+          catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+          invalidate('CUSTOMER_PAYMENTS'); await loadPayments(); renderPayDetail(id);
+        })();
+      };
+      if($('payCancel')) $('payCancel').onclick=function(){
+        (async function(){
+          if(rows.length){ msg('cannot cancel - '+rows.length+' allocation(s) still reference documents. Remove them first.','err'); return; }
+          var reason=prompt('Cancel '+(f.Payment_ID?f.Payment_ID[i]:('#'+id))+' ?\n\nReason (required):','');
+          if(reason==null) return;
+          if(!reason.trim()){ msg('a cancel reason is required','err'); return; }
+          try{ await grist.docApi.applyUserActions([['UpdateRecord','CUSTOMER_PAYMENTS',id,{Status:'Canceled'}]]);
+            await audit('CUSTOMER_PAYMENTS',id,f.Payment_ID?f.Payment_ID[i]:('#'+id),'Canceled',reason.trim());
+            msg('payment canceled','ok'); }
+          catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+          invalidate('CUSTOMER_PAYMENTS'); await loadPayments(); renderPayDetail(id);
+        })();
+      };
+      if($('payAlloc')) $('payAlloc').onclick=function(){ PAY_PICK=true; renderPayDetail(id); };
+      if($('paClose')) $('paClose').onclick=function(){ PAY_PICK=false; renderPayDetail(id); };
+      if($('paDoc')) $('paDoc').onchange=function(){
+        var v=$('paDoc').value; if(!v) return;
+        var kind=v.split(':')[0], docId=Number(v.split(':')[1]);
+        var unpaid=0;
+        if(kind==='INV'){ var ir=T['INVOICES'].id.indexOf(docId); if(ir>=0) unpaid=q(T['INVOICES'].Unpaid_Sum?T['INVOICES'].Unpaid_Sum[ir]:0); }
+        else { var cr=T['CARGO_INVOICES'].id.indexOf(docId); if(cr>=0) unpaid=q(T['CARGO_INVOICES'].Unpaid_Sum?T['CARGO_INVOICES'].Unpaid_Sum[cr]:0); }
+        var remNow=q(f.Remaining_Amt?f.Remaining_Amt[i]:0);
+        var max=Math.min(unpaid>0?unpaid:remNow, remNow);
+        if($('paAmt')) $('paAmt').value = q(max);
+      };
+      if($('paAdd')) $('paAdd').onclick=function(){
+        var v=$('paDoc')?$('paDoc').value:''; if(!v){ msg('pick a document first','err'); return; }
+        var parts=v.split(':'), kind=parts[0], docId=Number(parts[1]);
+        var amount=$('paAmt')?Number($('paAmt').value):0;
+        if(!amount || amount<=0){ msg('amount must be > 0','err'); return; }
+        var remNow=q(f.Remaining_Amt?f.Remaining_Amt[i]:0);
+        if(amount - remNow > 0.004){ msg('amount exceeds the unallocated balance (Rp '+fmtM(remNow,'Rp')+')','err'); return; }
+        (async function(){
+          try{
+            if(kind==='INV'){
+              await grist.docApi.applyUserActions([['AddRecord','CUSTOMER_PAY_TO_INVOICES',null,{
+                Payment:id, Invoice:docId, Pay_To_Invoice_IDR:amount }]]);
+            } else {
+              await grist.docApi.applyUserActions([['AddRecord','CUSTOMER_PAY_TO_CARGO_INVOICES',null,{
+                Payment:id, Cargo_Invoice:docId, Pay_To_Cargo_Invoice_IDR:amount }]]);
+            }
+            await audit('CUSTOMER_PAYMENTS',id,f.Payment_ID?f.Payment_ID[i]:('#'+id),'Allocated',kind+' #'+docId+' Rp '+amount);
+            invalidate('CUSTOMER_PAY_TO_INVOICES'); invalidate('CUSTOMER_PAY_TO_CARGO_INVOICES');
+            invalidate('CUSTOMER_PAYMENTS'); invalidate('INVOICES'); invalidate('CARGO_INVOICES');
+            PAY_PICK=false; msg('allocated','ok');
+          }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+          await loadPayments(); renderPayDetail(id);
+        })();
+      };
+      Array.prototype.forEach.call(document.querySelectorAll('[data-allocdel]'), function(b){
+        b.onclick=function(){
+          var v=b.getAttribute('data-allocdel'), parts=v.split(':'), kind=parts[0], rowId=Number(parts[1]);
+          if(!confirm('Remove this allocation?')) return;
+          (async function(){
+            try{
+              await grist.docApi.applyUserActions([['RemoveRecord', kind==='INV'?'CUSTOMER_PAY_TO_INVOICES':'CUSTOMER_PAY_TO_CARGO_INVOICES', rowId]]);
+              await audit('CUSTOMER_PAYMENTS',id,f.Payment_ID?f.Payment_ID[i]:('#'+id),'Allocation removed',kind+' row '+rowId);
+              invalidate('CUSTOMER_PAY_TO_INVOICES'); invalidate('CUSTOMER_PAY_TO_CARGO_INVOICES');
+              invalidate('CUSTOMER_PAYMENTS'); invalidate('INVOICES'); invalidate('CARGO_INVOICES');
+              msg('allocation removed','ok');
+            }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+            await loadPayments(); renderPayDetail(id);
+          })();
+        };
+      });
+    }
+
+    async function savePayment(id){
+      var f={};
+      if($('pfCust')) f.Customer = $('pfCust').value?Number($('pfCust').value):null;
+      if($('pfDate') && $('pfDate').value) f.Payment_Date = Math.floor(new Date($('pfDate').value+'T00:00:00').getTime()/1000);
+      if($('pfAmt')) f.Payment_Amt_IDR = $('pfAmt').value===''?0:Number($('pfAmt').value);
+      if($('pfBank')) f.Bank_Receiver = $('pfBank').value?Number($('pfBank').value):null;
+      if($('pfRecon') && $('pfRecon').value) f.Reconciliation_Date = Math.floor(new Date($('pfRecon').value+'T00:00:00').getTime()/1000);
+      msg('saving payment…');
+      try{
+        await grist.docApi.applyUserActions([['UpdateRecord','CUSTOMER_PAYMENTS',id,f]]);
+        await audit('CUSTOMER_PAYMENTS',id,'','Edited','payment updated');
+        EDIT.pay=false; msg('payment saved','ok');
+      }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+      invalidate('CUSTOMER_PAYMENTS'); await loadPayments(); renderPayDetail(id);
+    }
+
+    // ================== RECEIVABLES ==================
+    var AR_LIST=[], AR_HINT='', arSel=null;
+
+    function bucketOf(days){
+      if(days<=0) return 'current';
+      if(days<=30) return '1-30';
+      if(days<=60) return '31-60';
+      if(days<=90) return '61-90';
+      return '90+';
+    }
+    function bucketChip(b){
+      var tone = b==='current' ? ['#d1fae5','#047857'] : b==='1-30' ? ['#ecfeff','#0e7490']
+               : b==='31-60' ? ['#fef3c7','#92400e'] : b==='61-90' ? ['#ffedd5','#c2410c'] : ['#fee2e2','#991b1b'];
+      return '<span class="text-[9px] font-extrabold uppercase rounded-full px-2 py-[1px]" style="background:'+tone[0]+';color:'+tone[1]+'">'+b+'</span>';
+    }
+
+    async function loadAR(){
+      T['INVOICES']=await ensureTable('INVOICES');
+      T['CARGO_INVOICES']=await ensureTable('CARGO_INVOICES');
+      T['CUSTOMERS']=await ensureTable('CUSTOMERS');
+      var inv=T['INVOICES'], cinv=T['CARGO_INVOICES'];
+      var term=($('arSearch')?$('arSearch').value.trim():'').toLowerCase();
+      var type=$('arType')?$('arType').value:'';
+      var bucket=$('arBucket')?$('arBucket').value:'';
+      var openOnly=$('arOpenOnly')?$('arOpenOnly').checked:true;
+      AR_LIST=[];
+      var statSel = $('arStatus') ? $('arStatus').value : '';
+      function push(kind, tbl, r){
+        var st=tbl.Status?tbl.Status[r]:'';
+        if(statSel==='ALL'){ /* all */ }
+        else if(statSel){ if(st!==statSel) return; }
+        else if(st!=='Posted') return;
+        var unpaid=q(tbl.Unpaid_Sum?tbl.Unpaid_Sum[r]:0);
+        if(openOnly && unpaid<=0.004) return;
+        var days=q(tbl.Days_Overdue?tbl.Days_Overdue[r]:0);
+        var b=bucketOf(days);
+        if(bucket && b!==bucket) return;
+        var label = kind==='INV' ? (tbl.Invoice_ID?tbl.Invoice_ID[r]:'') : (tbl.Cargo_Invoice_ID?tbl.Cargo_Invoice_ID[r]:'');
+        var cust = kind==='INV' ? custName(tbl.Customer?tbl.Customer[r]:null)
+                                : refIds(tbl.Customer_List?tbl.Customer_List[r]:null).map(custName).join(', ');
+        if(term && ((label||'')+' '+(cust||'')).toLowerCase().indexOf(term)<0) return;
+        AR_LIST.push({ kind:kind, row:r, id:tbl.id[r], label:label, cust:cust, unpaid:unpaid,
+                       total:q(tbl.Total_Invoice_IDR?tbl.Total_Invoice_IDR[r]:0),
+                       paid:q((kind==='INV'?tbl.Payment_Paid_Sum:tbl.Cargo_Payment_Paid_Sum)?.[r]??0),
+                       date:tbl.Invoice_Date?tbl.Invoice_Date[r]:null,
+                       due:tbl.Due_Date?tbl.Due_Date[r]:null,
+                       days:days, bucket:b, status:st,
+                       link: tbl.Link?tbl.Link[r]:'' });
+      }
+      if(type!=='CRG') for(var a=0;a<inv.id.length;a++) push('INV', inv, a);
+      if(type!=='INV') for(var b2=0;b2<cinv.id.length;b2++) push('CRG', cinv, b2);
+      AR_LIST.sort(function(x,y){ return y.days-x.days; });
+      AR_HINT=(term?'matches for "'+term+'"':'open receivables')+(type?(' · '+type):'')+(bucket?(' · '+bucket):'');
+      paintAR();
+    }
+
+    function paintAR(){
+      var box=$('arGrid'); if(!box) return;
+      var out='';
+      if(!AR_LIST.length){
+        out='<div class="text-xs text-emerald-400 py-4 text-center">Nothing here</div>';
+      } else {
+        var buckets={'current':0,'1-30':0,'31-60':0,'61-90':0,'90+':0}, total=0;
+        for(var t=0;t<AR_LIST.length;t++){ buckets[AR_LIST[t].bucket]+=AR_LIST[t].unpaid; total+=AR_LIST[t].unpaid; }
+        out='<div class="flex items-center gap-2 flex-wrap mb-2">'+
+            ['current','1-30','31-60','61-90','90+'].map(function(b){
+              return '<span class="inline-flex items-baseline gap-1 rounded-lg px-2 py-1" style="background:#fff;border:1px solid #d1fae5">'+
+                bucketChip(b)+'<b class="text-[11px] tabular-nums" style="color:#065f46">Rp '+fmtM(buckets[b],'Rp')+'</b></span>';
+            }).join('')+
+            '<span class="inline-flex items-baseline gap-1 rounded-lg px-2 py-1" style="background:#ecfdf5;border:1px solid #a7f3d0">'+
+              '<span class="text-[9px] font-extrabold uppercase" style="color:#047857">total</span>'+
+              '<b class="text-[12px] tabular-nums" style="color:#065f46">Rp '+fmtM(total,'Rp')+'</b></span>'+
+          '</div>';
+        out+='<div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400 mb-1">'+esc(AR_HINT)+' · '+AR_LIST.length+'</div>';
+        out+='<div class="rounded-lg overflow-hidden" style="border:1px solid #d1fae5"><table class="w-full text-xs border-collapse table-fixed">'+
+          '<colgroup><col style="width:7%"><col style="width:21%"><col style="width:18%"><col style="width:10%"><col style="width:10%">'+
+          '<col style="width:13%"><col style="width:9%"><col style="width:12%"></colgroup>'+
+          '<thead><tr style="background:#f0fdf4;color:#065f46">'+
+          '<th class="text-left py-1.5 pl-2 text-[8.5px] font-extrabold uppercase">Type</th>'+
+          '<th class="text-left py-1.5 text-[8.5px] font-extrabold uppercase">Document</th>'+
+          '<th class="text-left py-1.5 text-[8.5px] font-extrabold uppercase">Customer</th>'+
+          '<th class="text-left py-1.5 text-[8.5px] font-extrabold uppercase">Due</th>'+
+          '<th class="text-right py-1.5 text-[8.5px] font-extrabold uppercase">Days</th>'+
+          '<th class="text-right py-1.5 text-[8.5px] font-extrabold uppercase">Total (IDR)</th>'+
+          '<th class="text-center py-1.5 text-[8.5px] font-extrabold uppercase">Bucket</th>'+
+          '<th class="text-right py-1.5 pr-2 text-[8.5px] font-extrabold uppercase">Unpaid (IDR)</th>'+
+          '</tr></thead><tbody>';
+        for(var k=0;k<AR_LIST.length;k++){
+          var x=AR_LIST[k];
+          out+='<tr class="border-t border-emerald-50 hover:bg-emerald-50/60 cursor-pointer" data-ar="'+x.kind+':'+x.id+'">'+
+            '<td class="py-1 pl-2"><span class="text-[9px] font-extrabold uppercase rounded px-1.5 py-[1px]" style="background:'+(x.kind==='INV'?'#e0f2fe':'#ecfeff')+';color:'+(x.kind==='INV'?'#075985':'#0e7490')+'">'+(x.kind==='INV'?'INV':'CRG-INV')+'</span></td>'+
+            '<td class="py-1 truncate font-bold" style="color:#0c4a6e">'+esc(x.label||('#'+x.id))+'</td>'+
+            '<td class="py-1 truncate" style="color:#334155">'+esc(x.cust||'—')+'</td>'+
+            '<td class="py-1 text-[10px]" style="color:#475569">'+esc(fmtDate(x.due))+'</td>'+
+            '<td class="py-1 text-right tabular-nums" style="color:'+(x.days>0?'#b91c1c':'#047857')+'">'+x.days+'</td>'+
+            '<td class="py-1 text-right tabular-nums" style="color:#475569">Rp '+fmtM(x.total,'Rp')+'</td>'+
+            '<td class="py-1 text-center">'+bucketChip(x.bucket)+'</td>'+
+            '<td class="py-1 pr-2 text-right tabular-nums font-extrabold" style="color:'+(x.unpaid>0.004?'#b91c1c':'#047857')+'">Rp '+fmtM(x.unpaid,'Rp')+'</td>'+
+          '</tr>';
+        }
+        out+='</tbody></table></div>';
+      }
+      box.innerHTML=out;
+      Array.prototype.forEach.call(box.querySelectorAll('[data-ar]'), function(tr){
+        tr.onclick=function(){
+          var v=tr.getAttribute('data-ar'), parts=v.split(':'), kind=parts[0], id=Number(parts[1]);
+          renderARDetail(kind,id);
+        };
+      });
+    }
+
+    async function renderARDetail(kind,id){
+      var box=$('arDetail'); if(!box) return;
+      var tbl = kind==='INV' ? T['INVOICES'] : T['CARGO_INVOICES'];
+      var r=tbl.id.indexOf(id); if(r<0) return;
+      if($('arGrid')) $('arGrid').classList.add('hidden');
+      box.classList.remove('hidden');
+
+      var label = kind==='INV' ? (tbl.Invoice_ID?tbl.Invoice_ID[r]:('#'+id)) : (tbl.Cargo_Invoice_ID?tbl.Cargo_Invoice_ID[r]:('#'+id));
+      var cust  = kind==='INV' ? custName(tbl.Customer?tbl.Customer[r]:null)
+                               : refIds(tbl.Customer_List?tbl.Customer_List[r]:null).map(custName).join(', ');
+      var total = q(tbl.Total_Invoice_IDR?tbl.Total_Invoice_IDR[r]:0);
+      var paid  = q((kind==='INV'?tbl.Payment_Paid_Sum:tbl.Cargo_Payment_Paid_Sum)?.[r]??0);
+      var unpaid= q(tbl.Unpaid_Sum?tbl.Unpaid_Sum[r]:0);
+      var due   = tbl.Due_Date?tbl.Due_Date[r]:null;
+      var days  = q(tbl.Days_Overdue?tbl.Days_Overdue[r]:0);
+      var link  = tbl.Link?tbl.Link[r]:'';
+      var st    = tbl.Status?tbl.Status[r]:'';
+      var stTxt = tbl.Status;
+
+      var allocations = [];
+      if(kind==='INV'){
+        var ai=await ensureTable('CUSTOMER_PAY_TO_INVOICES'); T['CUSTOMER_PAY_TO_INVOICES']=ai;
+        for(var a=0;a<ai.id.length;a++) if(ai.Invoice[a]===id) allocations.push({
+          id:ai.id[a], payment:ai.Payment[a], amt:q(ai.Pay_To_Invoice_IDR[a]),
+          link:ai.Payment_Link?ai.Payment_Link[a]:'' });
+      } else {
+        var ci=await ensureTable('CUSTOMER_PAY_TO_CARGO_INVOICES'); T['CUSTOMER_PAY_TO_CARGO_INVOICES']=ci;
+        for(var b=0;b<ci.id.length;b++) if(ci.Cargo_Invoice[b]===id) allocations.push({
+          id:ci.id[b], payment:ci.Payment[b], amt:q(ci.Pay_To_Cargo_Invoice_IDR[b]),
+          link:ci.Payment_Link?ci.Payment_Link[b]:'' });
+      }
+
+      var h='<div class="flex items-center justify-between gap-3 flex-wrap mb-3 pb-2" style="border-bottom:1px solid #d1fae5">'+
+        '<div class="flex items-center gap-2 min-w-0 flex-wrap">'+
+          '<button id="arBack" class="text-xs font-extrabold text-emerald-800 bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 rounded-lg px-2.5 py-1">← Back</button>'+
+          '<span class="text-base font-extrabold" style="color:#065f46">'+esc(label)+'</span>'+
+          '<span class="text-xs font-bold" style="color:#047857">'+esc(cust||'—')+'</span>'+
+          '<span class="text-[9px] font-extrabold uppercase rounded-full px-2 py-[1px]" style="background:#e0f2fe;color:#075985">'+(kind==='INV'?'sales invoice':'cargo invoice')+'</span>'+
+          bucketChip(bucketOf(days))+
+        '</div>'+
+        '<div class="flex items-center gap-2">'+
+
+          (may('can_edit_finance')&&st==='Draft'?'<button id="arDelete" class="text-xs font-bold bg-white border border-red-300 text-red-700 hover:bg-red-50 rounded-lg px-3 py-1">🗑 Delete draft</button>':'')+
+          (may('can_edit_finance')&&st!=='Canceled'?'<button id="arCancel" class="text-xs font-bold bg-white border border-amber-300 text-amber-800 hover:bg-amber-50 rounded-lg px-3 py-1">⊘ Cancel doc</button>':'')+
+        '</div></div>';
+
+      h+='<div class="mb-2" style="min-height:14px">'+ (function(){
+          var at=actorTxt(tbl,r);
+          return at ? '<span class="text-[10px] font-bold" style="color:#94a3b8">'+esc(at)+'</span>' : '';
+        })() +'</div>';
+
+      h+='<div class="grid gap-2" style="grid-template-columns:repeat(4,minmax(0,1fr))">'+
+        ['Total (IDR)|Rp '+fmtM(total,'Rp'), 'Paid|Rp '+fmtM(paid,'Rp'),
+         'Unpaid|Rp '+fmtM(unpaid,'Rp'), 'Due|'+fmtDate(due)+' ('+days+'d)'].map(function(s){
+          var p=s.split('|');
+          return '<div class="rounded-xl p-2.5" style="border:1px solid #d1fae5;background:#f7fef9">'+
+            '<div class="text-[9px] font-extrabold uppercase" style="color:#047857">'+p[0]+'</div>'+
+            '<div class="text-sm font-extrabold tabular-nums" style="color:#065f46">'+p[1]+'</div></div>';
+        }).join('')+
+      '</div>';
+
+      // ---- charge breakdown (read-only) ----
+      // sales invoices have no Currency column — their currency comes from the SO
+      var curSym = (kind==='INV' ? curSymById(tbl.SO_Currency?tbl.SO_Currency[r]:null)
+                                : curSymById(tbl.Currency?tbl.Currency[r]:null)) || 'Rp';
+      var rows2=[];
+      if(kind==='INV'){
+        rows2.push(['Charged shop amount', money2(q(tbl.Charged_Shop_Amt?tbl.Charged_Shop_Amt[r]:0), curSym)]);
+        rows2.push(['Down payment (IDR)', 'Rp '+fmtM(q(tbl.DP_Shop_IDR?tbl.DP_Shop_IDR[r]:0),'Rp')]);
+        rows2.push(['Service fee (IDR)', 'Rp '+fmtM(q(tbl.Total_Fee_Amt_IDR?tbl.Total_Fee_Amt_IDR[r]:0),'Rp')]);
+        if(tbl.Include_PO_Addon && tbl.Include_PO_Addon[r]) rows2.push(['PO addons (IDR)', 'Rp '+fmtM(q(tbl.Addon_Amt_Sum_IDR?tbl.Addon_Amt_Sum_IDR[r]:0),'Rp')]);
+        rows2.push(['Invoice addons (same cur.)', money2(q(tbl.Invoice_Addon_Same_Curr_Sum?tbl.Invoice_Addon_Same_Curr_Sum[r]:0), curSym)]);
+        rows2.push(['Invoice addons (IDR)', 'Rp '+fmtM(q(tbl.Invoice_Addon_IDR_Curr_Sum?tbl.Invoice_Addon_IDR_Curr_Sum[r]:0),'Rp')]);
+        rows2.push(['TOTAL INVOICE (IDR)', 'Rp '+fmtM(total,'Rp')]);
+      } else {
+        var rate=q(tbl.Used_Exchange_Rate?tbl.Used_Exchange_Rate[r]:1);
+        rows2.push(['Chargeable CBM \u00b7 '+fmtq(q(tbl.Total_Chargeable_CBM?tbl.Total_Chargeable_CBM[r]:0))+' m\u00b3', money2(q(tbl.Total_Chargeable_CBM_Amt?tbl.Total_Chargeable_CBM_Amt[r]:0), curSym)]);
+        rows2.push(['Chargeable weight \u00b7 '+fmtq(q(tbl.Total_Chargeable_Weight?tbl.Total_Chargeable_Weight[r]:0))+' kg', money2(q(tbl.Total_Chargeable_Weight_Amt?tbl.Total_Chargeable_Weight_Amt[r]:0), curSym)]);
+        if(tbl.Include_Cargo_Addon && tbl.Include_Cargo_Addon[r]) rows2.push(['Order addons', money2(q(tbl.Cargo_Order_Addon_Amt_Sum?tbl.Cargo_Order_Addon_Amt_Sum[r]:0), curSym)]);
+        rows2.push(['Invoice addons (same cur.)', money2(q(tbl.Cargo_Invoice_Addon_Same_Curr_Sum?tbl.Cargo_Invoice_Addon_Same_Curr_Sum[r]:0), curSym)]);
+        rows2.push(['Invoice addons (IDR)', 'Rp '+fmtM(q(tbl.Cargo_Invoice_Addon_IDR_Curr_Sum?tbl.Cargo_Invoice_Addon_IDR_Curr_Sum[r]:0),'Rp')]);
+        if(rate>1) rows2.push(['Subtotal '+esc(curSym), money2(q(tbl.Total_Invoice?tbl.Total_Invoice[r]:0), curSym)]);
+        rows2.push(['TOTAL INVOICE (IDR)'+(rate>1?' @ '+fmtq(rate):''), 'Rp '+fmtM(total,'Rp')]);
+      }
+      h+='<div class="mt-3 rounded-xl p-3" style="border:1px solid #d1fae5;background:#f7fef9">'+
+        '<div class="text-[9px] font-extrabold uppercase tracking-wider mb-1" style="color:#047857">Charge breakdown</div>'+
+        rows2.map(function(x,ix){ return lineRow(x[0], x[1], ix===rows2.length-1); }).join('')+
+      '</div>';
+
+      h+='<div class="flex items-center justify-between mt-4 mb-1">'+
+        '<span class="text-[10px] font-extrabold uppercase tracking-wider" style="color:#047857">Payments allocated ('+allocations.length+')</span></div>';
+      if(allocations.length){
+        h+='<div class="rounded-lg overflow-hidden" style="border:1px solid #e0f2fe"><table class="w-full text-xs border-collapse">'+
+          '<thead><tr style="background:#f0f9ff;color:#0c4a6e">'+
+          '<th class="text-left py-1.5 pl-2 text-[8.5px] font-extrabold uppercase">Payment</th>'+
+          '<th class="text-right py-1.5 pr-2 text-[8.5px] font-extrabold uppercase">Allocated (IDR)</th>'+
+          '</tr></thead><tbody>';
+        var payTbl = await ensureTable('CUSTOMER_PAYMENTS'); T['CUSTOMER_PAYMENTS']=payTbl;
+        for(var z=0;z<allocations.length;z++){
+          var al=allocations[z];
+          var pk = payTbl.id.indexOf(al.payment);
+          var plabel = pk>=0 && payTbl.Payment_ID ? payTbl.Payment_ID[pk] : ('#'+al.payment);
+          h+='<tr class="border-t border-sky-100">'+
+            '<td class="py-1 pl-2 font-bold" style="color:#0c4a6e">'+esc(plabel)+'</td>'+
+            '<td class="py-1 pr-2 text-right tabular-nums font-bold" style="color:#065f46">Rp '+fmtM(al.amt,'Rp')+'</td>'+
+          '</tr>';
+        }
+        h+='</tbody></table></div>';
+      } else {
+        h+='<div class="text-[11px] text-emerald-400 py-2">No payments allocated</div>';
+      }
+
+      box.innerHTML=h;
+      if($('arBack')) $('arBack').onclick=function(){ $('arDetail').classList.add('hidden'); $('arDetail').innerHTML=''; if($('arGrid')) $('arGrid').classList.remove('hidden'); };
+      if($('arDelete')) $('arDelete').onclick=function(){
+        (async function(){
+          if(st!=='Draft'){ msg('only drafts can be deleted','err'); return; }
+          if(paid>0.004 || allocations.length){ msg('cannot delete - money is allocated to this document','err'); return; }
+          var typed=prompt('DELETE '+label+' ?\n\nThis removes the draft permanently.\nType the document ID to confirm:','');
+          if(typed===null) return;
+          if(String(typed).trim()!==String(label).trim()){ msg('typed ID did not match - nothing deleted','err'); return; }
+          try{
+            await grist.docApi.applyUserActions([['RemoveRecord', kind==='INV'?'INVOICES':'CARGO_INVOICES', id]]);
+            await audit(kind==='INV'?'INVOICES':'CARGO_INVOICES', id, label, 'Deleted', 'draft deleted by finance');
+            msg(label+' deleted','ok');
+          }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+          invalidate(kind==='INV'?'INVOICES':'CARGO_INVOICES');
+          $('arDetail').classList.add('hidden'); $('arDetail').innerHTML='';
+          if($('arGrid')) $('arGrid').classList.remove('hidden');
+          await loadAR();
+        })();
+      };
+      if($('arCancel')) $('arCancel').onclick=function(){
+        (async function(){
+          if(paid>0.004 || allocations.length){
+            msg('cannot cancel - Rp '+fmtM(paid,'Rp')+' is allocated to this document. Remove the allocation(s) first, then cancel.','err');
+            return;
+          }
+          var reason=prompt('Cancel '+label+' ?\n\nReason (required):','');
+          if(reason==null) return;
+          if(!reason.trim()){ msg('a cancel reason is required','err'); return; }
+          try{
+            await grist.docApi.applyUserActions([['UpdateRecord', kind==='INV'?'INVOICES':'CARGO_INVOICES', id,
+              { Status:'Canceled', Cancel_Reason:reason.trim() }]]);
+            await audit(kind==='INV'?'INVOICES':'CARGO_INVOICES', id, label, 'Canceled', reason.trim());
+            msg(label+' canceled','ok');
+          }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+          invalidate(kind==='INV'?'INVOICES':'CARGO_INVOICES');
+          await loadAR(); renderARDetail(kind,id);
+        })();
+      };
+    }
+
+
+    // ================== PAYABLES ==================
+    var AP_LIST=[], AP_HINT='';
+
+    async function loadAP(){
+      T['BILLS']=await ensureTable('BILLS');
+      T['CARGO_BILLS']=await ensureTable('CARGO_BILLS');
+      T['VENDORS']=await ensureTable('VENDORS');
+      T['CARGOS']=await ensureTable('CARGOS');
+      T['CURRENCIES']=await ensureTable('CURRENCIES');
+      var bl=T['BILLS'], cb=T['CARGO_BILLS'];
+      var term=($('apSearch')?$('apSearch').value.trim():'').toLowerCase();
+      var type=$('apType')?$('apType').value:'';
+      var bucket=$('apBucket')?$('apBucket').value:'';
+      var openOnly=($('apOpenOnly')?$('apOpenOnly').checked:true);
+      AP_LIST=[];
+      var statSel2 = $('apStatus') ? $('apStatus').value : '';
+      function push(kind, tbl, r){
+        var st=tbl.Status?tbl.Status[r]:'';
+        if(statSel2==='ALL'){ /* all */ }
+        else if(statSel2){ if(st!==statSel2) return; }
+        else if(st!=='Posted') return;
+        var total=q(tbl.Total_Bill_Amt?tbl.Total_Bill_Amt[r]:0);
+        var paid=q(tbl.Bill_Paid_Sum?tbl.Bill_Paid_Sum[r]:0);
+        var unpaid=total-paid;
+        if(openOnly && unpaid<=0.004) return;
+        var days=q(tbl.Days_Overdue?tbl.Days_Overdue[r]:0);
+        var b=bucketOf(days);
+        if(bucket && b!==bucket) return;
+        var label = kind==='BILL' ? (tbl.Bill_ID?tbl.Bill_ID[r]:('#'+tbl.id[r])) : (tbl.Cargo_Bill_ID?tbl.Cargo_Bill_ID[r]:('#'+tbl.id[r]));
+        var party = kind==='BILL' ? vendorName(tbl.Vendor?tbl.Vendor[r]:null) : cargoName(tbl.Cargo?tbl.Cargo[r]:null);
+        var sym2 = curSymById(tbl.Currency?tbl.Currency[r]:null);
+        if(term && ((label||'')+' '+(party||'')).toLowerCase().indexOf(term)<0) return;
+        AP_LIST.push({ kind:kind, id:tbl.id[r], label:label, party:party, sym:sym2,
+          total:total, paid:paid, unpaid:unpaid, due:tbl.Due_Date?tbl.Due_Date[r]:null,
+          days:days, bucket:b, link:tbl.Link?tbl.Link[r]:'' });
+      }
+      if(type!=='CRG') for(var a=0;a<bl.id.length;a++) push('BILL', bl, a);
+      if(type!=='BILL') for(var b2=0;b2<cb.id.length;b2++) push('CRG', cb, b2);
+      AP_LIST.sort(function(x,y){ return y.days-x.days; });
+      AP_HINT=(term?'matches for "'+term+'"':'open payables')+(type?(' \u00b7 '+type):'')+(bucket?(' \u00b7 '+bucket):'');
+      paintAP();
+    }
+
+    function paintAP(){
+      var box=$('apGrid'); if(!box) return;
+      if(!AP_LIST.length){ box.innerHTML='<div class="text-xs text-emerald-400 py-4 text-center">Nothing here</div>'; return; }
+
+      // currency x bucket matrix (no cross-currency summing)
+      var cur={};
+      AP_LIST.forEach(function(x){
+        var k=x.sym||'?';
+        if(!cur[k]) cur[k]={current:0,'1-30':0,'31-60':0,'61-90':0,'90+':0,total:0};
+        cur[k][x.bucket]+=x.unpaid; cur[k].total+=x.unpaid;
+      });
+      var matrix='<div class="rounded-lg overflow-hidden mb-2" style="border:1px solid #d1fae5"><table class="w-full text-xs border-collapse">' +
+        '<thead><tr style="background:#f0fdf4;color:#065f46">'+
+        '<th class="text-left py-1.5 pl-2 text-[8.5px] font-extrabold uppercase">Cur</th>'+
+        ['current','1-30','31-60','61-90','90+'].map(function(b){ return '<th class="text-right py-1.5 text-[8.5px] font-extrabold uppercase">'+b+'</th>'; }).join('')+
+        '<th class="text-right py-1.5 pr-2 text-[8.5px] font-extrabold uppercase">total</th></tr></thead><tbody>';
+      Object.keys(cur).forEach(function(k){
+        var v=cur[k];
+        matrix+='<tr class="border-t border-emerald-100" data-apcur="'+esc(k)+'">'+
+          '<td class="py-1 pl-2 font-extrabold" style="color:#065f46">'+esc(k)+'</td>'+
+          ['current','1-30','31-60','61-90','90+'].map(function(b){
+            return '<td class="py-1 text-right tabular-nums" style="color:'+(v[b]>0.004?'#334155':'#cbd5e1')+'">'+(v[b]>0.004?fmtM(v[b],k):'\u2014')+'</td>';
+          }).join('')+
+          '<td class="py-1 pr-2 text-right tabular-nums font-extrabold" style="color:#065f46">'+fmtM(v.total,k)+'</td>'+
+        '</tr>';
+      });
+      matrix+='</tbody></table></div>';
+
+      var out=matrix+'<div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400 mb-1">'+esc(AP_HINT)+' \u00b7 '+AP_LIST.length+'</div>';
+      out+='<div class="rounded-lg overflow-hidden" style="border:1px solid #d1fae5"><table class="w-full text-xs border-collapse table-fixed">'+
+        '<colgroup><col style="width:7%"><col style="width:20%"><col style="width:16%"><col style="width:9%"><col style="width:7%"><col style="width:11%"><col style="width:9%"><col style="width:11%"><col style="width:10%"></colgroup>'+
+        '<thead><tr style="background:#f0fdf4;color:#065f46">'+
+        '<th class="text-left py-1.5 pl-2 text-[8.5px] font-extrabold uppercase">Type</th>'+
+        '<th class="text-left py-1.5 text-[8.5px] font-extrabold uppercase">Document</th>'+
+        '<th class="text-left py-1.5 text-[8.5px] font-extrabold uppercase">Vendor / cargo</th>'+
+        '<th class="text-left py-1.5 text-[8.5px] font-extrabold uppercase">Due</th>'+
+        '<th class="text-right py-1.5 text-[8.5px] font-extrabold uppercase">Days</th>'+
+        '<th class="text-right py-1.5 text-[8.5px] font-extrabold uppercase">Total</th>'+
+        '<th class="text-center py-1.5 text-[8.5px] font-extrabold uppercase">Bucket</th>'+
+        '<th class="text-right py-1.5 text-[8.5px] font-extrabold uppercase">Paid</th>'+
+        '<th class="text-right py-1.5 pr-2 text-[8.5px] font-extrabold uppercase">Unpaid</th>'+
+        '</tr></thead><tbody>';
+      for(var k2=0;k2<AP_LIST.length;k2++){
+        var x=AP_LIST[k2];
+        out+='<tr class="border-t border-emerald-50 hover:bg-emerald-50/60 cursor-pointer" data-ap="'+x.kind+':'+x.id+'">'+
+          '<td class="py-1 pl-2"><span class="text-[9px] font-extrabold uppercase rounded px-1.5 py-[1px]" style="background:'+(x.kind==='BILL'?'#e0f2fe':'#ecfeff')+';color:'+(x.kind==='BILL'?'#075985':'#0e7490')+'">'+(x.kind==='BILL'?'BILL':'CRG-BILL')+'</span></td>'+
+          '<td class="py-1 truncate font-bold" style="color:#0c4a6e">'+esc(x.label)+'</td>'+
+          '<td class="py-1 truncate" style="color:#334155">'+esc(x.party||'\u2014')+'</td>'+
+          '<td class="py-1 text-[10px]" style="color:#475569">'+esc(fmtDate(x.due))+'</td>'+
+          '<td class="py-1 text-right tabular-nums" style="color:'+(x.days>0?'#b91c1c':'#047857')+'">'+x.days+'</td>'+
+          '<td class="py-1 text-right tabular-nums" style="color:#475569">'+esc(x.sym)+' '+fmtM(x.total,x.sym)+'</td>'+
+          '<td class="py-1 text-center">'+bucketChip(x.bucket)+'</td>'+
+          '<td class="py-1 text-right tabular-nums" style="color:#475569">'+esc(x.sym)+' '+fmtM(x.paid,x.sym)+'</td>'+
+          '<td class="py-1 pr-2 text-right tabular-nums font-extrabold" style="color:'+(x.unpaid>0.004?'#b91c1c':'#047857')+'">'+esc(x.sym)+' '+fmtM(x.unpaid,x.sym)+'</td>'+
+        '</tr>';
+      }
+      out+='</tbody></table></div>';
+      box.innerHTML=out;
+      Array.prototype.forEach.call(box.querySelectorAll('[data-ap]'), function(tr){
+        tr.onclick=function(){
+          var v=tr.getAttribute('data-ap'), parts=v.split(':'), kind=parts[0], id=Number(parts[1]);
+          renderAPDetail(kind,id);
+        };
+      });
+    }
+
+    async function renderAPDetail(kind,id){
+      var box=$('apDetail'); if(!box) return;
+      var tbl = kind==='BILL' ? T['BILLS'] : T['CARGO_BILLS'];
+      var r=tbl.id.indexOf(id); if(r<0) return;
+      if($('apGrid')) $('apGrid').classList.add('hidden');
+      box.classList.remove('hidden');
+
+      var st = tbl.Status?tbl.Status[r]:'';                 // used by the Cancel / Delete-draft buttons
+      var sym=curSymById(tbl.Currency?tbl.Currency[r]:null);
+      var label = kind==='BILL' ? (tbl.Bill_ID?tbl.Bill_ID[r]:('#'+id)) : (tbl.Cargo_Bill_ID?tbl.Cargo_Bill_ID[r]:('#'+id));
+      var party = kind==='BILL' ? vendorName(tbl.Vendor?tbl.Vendor[r]:null) : cargoName(tbl.Cargo?tbl.Cargo[r]:null);
+      var total=q(tbl.Total_Bill_Amt?tbl.Total_Bill_Amt[r]:0);
+      var paid=q(tbl.Bill_Paid_Sum?tbl.Bill_Paid_Sum[r]:0);
+      var unpaid=total-paid;
+      var due=tbl.Due_Date?tbl.Due_Date[r]:null, days=q(tbl.Days_Overdue?tbl.Days_Overdue[r]:0);
+      var link=tbl.Link?tbl.Link[r]:'';
+
+      var allocs=[];
+      if(kind==='BILL'){
+        var pt = await ensureTable('PAYOUT_TO_BILLS'); T['PAYOUT_TO_BILLS']=pt;
+        for(var a=0;a<pt.id.length;a++) if(pt.Bill[a]===id) allocs.push({ id:pt.id[a], payout:pt.Payout[a], amt:q(pt.Payout_To_Bill_Amt[a]), link:pt.Payout_Link?pt.Payout_Link[a]:'' });
+      } else {
+        var pc = await ensureTable('PAYOUT_TO_CARGO_BILLS'); T['PAYOUT_TO_CARGO_BILLS']=pc;
+        for(var b=0;b<pc.id.length;b++) if(pc.Cargo_Bill[b]===id) allocs.push({ id:pc.id[b], payout:pc.Payout[b], amt:q(pc.Payout_To_Bill_Amt[b]), link:pc.Payout_Link?pc.Payout_Link[b]:'' });
+      }
+
+      var h='<div class="flex items-center justify-between gap-3 flex-wrap mb-3 pb-2" style="border-bottom:1px solid #d1fae5">'+
+        '<div class="flex items-center gap-2 min-w-0 flex-wrap">'+
+          '<button id="apBack" class="text-xs font-extrabold text-emerald-800 bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 rounded-lg px-2.5 py-1">\u2190 Back</button>'+
+          '<span class="text-base font-extrabold" style="color:#065f46">'+esc(label)+'</span>'+
+          '<span class="text-xs font-bold" style="color:#047857">'+esc(party||'\u2014')+'</span>'+
+          '<span class="text-[9px] font-extrabold uppercase rounded-full px-2 py-[1px]" style="background:#e0f2fe;color:#075985">'+(kind==='BILL'?'vendor bill':'cargo bill')+'</span>'+
+          bucketChip(bucketOf(days))+
+        '</div>'+
+        '<div class="flex items-center gap-2">'+
+
+          (may('can_edit_finance')&&st==='Draft'?'<button id="apDelete" class="text-xs font-bold bg-white border border-red-300 text-red-700 hover:bg-red-50 rounded-lg px-3 py-1">🗑 Delete draft</button>':'')+
+          (may('can_edit_finance')&&st!=='Canceled'?'<button id="apCancel" class="text-xs font-bold bg-white border border-amber-300 text-amber-800 hover:bg-amber-50 rounded-lg px-3 py-1">\u2298 Cancel doc</button>':'')+
+        '</div></div>';
+
+      h+='<div class="grid gap-2" style="grid-template-columns:repeat(4,minmax(0,1fr))">'+
+        ['Total|'+esc(sym)+' '+fmtM(total,sym), 'Paid|'+esc(sym)+' '+fmtM(paid,sym),
+         'Unpaid|'+esc(sym)+' '+fmtM(unpaid,sym), 'Due|'+fmtDate(due)+' ('+days+'d)'].map(function(t){
+          var p2=t.split('|');
+          return '<div class="rounded-xl p-2.5" style="border:1px solid #d1fae5;background:#f7fef9">'+
+            '<div class="text-[9px] font-extrabold uppercase" style="color:#047857">'+p2[0]+'</div>'+
+            '<div class="text-sm font-extrabold tabular-nums" style="color:#065f46">'+p2[1]+'</div></div>';
+        }).join('')+'</div>';
+
+      // ---- charge breakdown (read-only) ----
+      var rows3=[];
+      if(kind==='BILL'){
+        rows3.push(['Billed before discount', esc(sym)+' '+fmtM(q(tbl.Total_Billed_Before_Amt?tbl.Total_Billed_Before_Amt[r]:0),sym)]);
+        rows3.push(['After flat discount', esc(sym)+' '+fmtM(q(tbl.After_Flat_Disc?tbl.After_Flat_Disc[r]:0),sym)]);
+        rows3.push(['Variance over', esc(sym)+' '+fmtM(q(tbl.Variance_Over_After_Disc?tbl.Variance_Over_After_Disc[r]:0),sym)]);
+        rows3.push(['Variance less', esc(sym)+' '+fmtM(q(tbl.Variance_Less_Amt_Sum?tbl.Variance_Less_Amt_Sum[r]:0),sym)]);
+        if(tbl.Include_PO_Addon && tbl.Include_PO_Addon[r]) rows3.push(['PO addons', esc(sym)+' '+fmtM(q(tbl.PO_Addon_Amt_Sum?tbl.PO_Addon_Amt_Sum[r]:0),sym)]);
+        rows3.push(['Bill addons', esc(sym)+' '+fmtM(q(tbl.Bill_Addon_Sum?tbl.Bill_Addon_Sum[r]:0),sym)]);
+        rows3.push(['TOTAL BILL', esc(sym)+' '+fmtM(total,sym)]);
+      } else {
+        rows3.push(['CBM charge', esc(sym)+' '+fmtM(q(tbl.Total_CBM_Amt?tbl.Total_CBM_Amt[r]:0),sym)]);
+        rows3.push(['Weight charge', esc(sym)+' '+fmtM(q(tbl.Total_Weight_Amt?tbl.Total_Weight_Amt[r]:0),sym)]);
+        if(tbl.Include_Addon && tbl.Include_Addon[r]) rows3.push(['Order addons', esc(sym)+' '+fmtM(q(tbl.Total_Addon_Amt?tbl.Total_Addon_Amt[r]:0),sym)]);
+        rows3.push(['Bill addons', esc(sym)+' '+fmtM(q(tbl.Bill_Addon_Sum?tbl.Bill_Addon_Sum[r]:0),sym)]);
+        rows3.push(['TOTAL BILL', esc(sym)+' '+fmtM(total,sym)]);
+      }
+      h+='<div class="mt-3 rounded-xl p-3" style="border:1px solid #d1fae5;background:#f7fef9">'+
+        '<div class="text-[9px] font-extrabold uppercase tracking-wider mb-1" style="color:#047857">Charge breakdown</div>'+
+        rows3.map(function(x,ix){ return lineRow(x[0], x[1], ix===rows3.length-1); }).join('')+
+      '</div>';
+
+      h+='<div class="flex items-center justify-between mt-4 mb-1">'+
+        '<span class="text-[10px] font-extrabold uppercase tracking-wider" style="color:#047857">Payouts allocated ('+allocs.length+')</span></div>';
+      if(allocs.length){
+        h+='<div class="rounded-lg overflow-hidden" style="border:1px solid #e0f2fe"><table class="w-full text-xs border-collapse">'+
+          '<thead><tr style="background:#f0f9ff;color:#0c4a6e">'+
+          '<th class="text-left py-1.5 pl-2 text-[8.5px] font-extrabold uppercase">Payout</th>'+
+          '<th class="text-right py-1.5 pr-2 text-[8.5px] font-extrabold uppercase">Allocated</th></tr></thead><tbody>';
+        var payTbl2 = kind==='BILL' ? await ensureTable('VENDOR_PAYOUTS') : await ensureTable('CARGO_PAYOUTS');
+        T[kind==='BILL'?'VENDOR_PAYOUTS':'CARGO_PAYOUTS']=payTbl2;
+        for(var z=0;z<allocs.length;z++){
+          var al=allocs[z];
+          var pk2 = payTbl2.id.indexOf(al.payout);
+          var plabel = pk2>=0 && payTbl2.Payout_ID ? payTbl2.Payout_ID[pk2] : ('#'+al.payout);
+          h+='<tr class="border-t border-sky-100"><td class="py-1 pl-2 font-bold" style="color:#0c4a6e">'+esc(plabel)+'</td>'+
+             '<td class="py-1 pr-2 text-right tabular-nums font-bold" style="color:#065f46">'+esc(sym)+' '+fmtM(al.amt,sym)+'</td></tr>';
+        }
+        h+='</tbody></table></div>';
+      } else {
+        h+='<div class="text-[11px] text-emerald-400 py-2">No payouts allocated</div>';
+      }
+
+      box.innerHTML=h;
+      if($('apBack')) $('apBack').onclick=function(){ $('apDetail').classList.add('hidden'); $('apDetail').innerHTML=''; if($('apGrid')) $('apGrid').classList.remove('hidden'); };
+      if($('apDelete')) $('apDelete').onclick=function(){
+        (async function(){
+          if(st!=='Draft'){ msg('only drafts can be deleted','err'); return; }
+          if(paid>0.004 || allocs.length){ msg('cannot delete - money is allocated to this document','err'); return; }
+          var typed=prompt('DELETE '+label+' ?\n\nThis removes the draft permanently.\nType the document ID to confirm:','');
+          if(typed===null) return;
+          if(String(typed).trim()!==String(label).trim()){ msg('typed ID did not match - nothing deleted','err'); return; }
+          try{
+            await grist.docApi.applyUserActions([['RemoveRecord', kind==='BILL'?'BILLS':'CARGO_BILLS', id]]);
+            await audit(kind==='BILL'?'BILLS':'CARGO_BILLS', id, label, 'Deleted', 'draft deleted by finance');
+            msg(label+' deleted','ok');
+          }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+          invalidate(kind==='BILL'?'BILLS':'CARGO_BILLS');
+          $('apDetail').classList.add('hidden'); $('apDetail').innerHTML='';
+          if($('apGrid')) $('apGrid').classList.remove('hidden');
+          await loadAP();
+        })();
+      };
+      if($('apCancel')) $('apCancel').onclick=function(){
+        (async function(){
+          if(paid>0.004 || allocs.length){
+            msg('cannot cancel - '+esc(sym)+' '+fmtM(paid,sym)+' is allocated to this document. Remove the allocation(s) first.','err');
+            return;
+          }
+          var reason=prompt('Cancel '+label+' ?\n\nReason (required):','');
+          if(reason==null) return;
+          if(!reason.trim()){ msg('a cancel reason is required','err'); return; }
+          try{
+            await grist.docApi.applyUserActions([['UpdateRecord', kind==='BILL'?'BILLS':'CARGO_BILLS', id,
+              { Status:'Canceled', Cancel_Reason:reason.trim() }]]);
+            await audit(kind==='BILL'?'BILLS':'CARGO_BILLS', id, label, 'Canceled', reason.trim());
+            msg(label+' canceled','ok');
+          }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+          invalidate(kind==='BILL'?'BILLS':'CARGO_BILLS');
+          await loadAP(); renderAPDetail(kind,id);
+        })();
+      };
+    }
+
+    // ================== PAYOUTS ==================
+    var PO_LIST=[], PO_HINT='', po=null, PO_PICK=false;
+    var EDITPO={ po:false };
+
+    function poKindOf(key){ return String(key).split(':')[0]==='V' ? 'V' : 'C'; }
+    function poIdOf(key){ return Number(String(key).split(':')[1]); }
+
+    async function loadPayouts(){
+      T['BILLS']=await ensureTable('BILLS');
+      T['CARGO_BILLS']=await ensureTable('CARGO_BILLS');
+      T['BANK_ACCOUNTS']=await ensureTable('BANK_ACCOUNTS');
+      T['VENDOR_PAYOUTS']=await ensureTable('VENDOR_PAYOUTS');
+      T['CARGO_PAYOUTS']=await ensureTable('CARGO_PAYOUTS');
+      T['VENDORS']=await ensureTable('VENDORS');
+      T['CARGOS']=await ensureTable('CARGOS');
+      T['CURRENCIES']=await ensureTable('CURRENCIES');
+      var vp=T['VENDOR_PAYOUTS'], cp=T['CARGO_PAYOUTS'];
+      var term=($('poSearch')?$('poSearch').value.trim():'').toLowerCase();
+      var stat=$('poStatus')?$('poStatus').value:'';
+      PO_LIST=[];
+      function push(kind, tbl, r){
+        var st=tbl.Status?tbl.Status[r]:'';
+        var label = tbl.Payout_ID?tbl.Payout_ID[r]:('#'+tbl.id[r]);
+        var party = kind==='V' ? vendorName(tbl.Vendor?tbl.Vendor[r]:null) : cargoName(tbl.Cargo?tbl.Cargo[r]:null);
+        var sym2 = curSymById(tbl.Payout_Currency?tbl.Payout_Currency[r]:null);
+        if(term && ((label||'')+' '+(party||'')).toLowerCase().indexOf(term)<0) return;
+        PO_LIST.push({ kind:kind, id:tbl.id[r], label:label, party:party, sym:sym2, status:st,
+          amt:q(tbl.Payout_Amt?tbl.Payout_Amt[r]:0),
+          dist:q(tbl.Distributed_Amt?tbl.Distributed_Amt[r]:0),
+          rem:q(tbl.Remaining_Amt?tbl.Remaining_Amt[r]:0),
+          date:tbl.Payout_Date?tbl.Payout_Date[r]:null,
+          bad:!!(tbl.Val_Error&&tbl.Val_Error[r]) });
+      }
+      for(var a=0;a<vp.id.length;a++){ var st1=vp.Status?vp.Status[a]:''; if(stat && st1!==stat) continue; push('V', vp, a); }
+      for(var b=0;b<cp.id.length;b++){ var st2=cp.Status?cp.Status[b]:''; if(stat && st2!==stat) continue; push('C', cp, b); }
+      PO_LIST.sort(function(x,y){ return y.id-x.id; });
+      PO_HINT=(term?'matches for "'+term+'"':'recent')+(stat?(' \u00b7 '+stat):'');
+      paintPayouts();
+    }
+
+    function paintPayouts(){
+      var box=$('poList'); if(!box) return;
+      if(!PO_LIST.length){ box.innerHTML='<div class="text-xs text-emerald-400 py-4 text-center">No payouts match</div>'; return; }
+      var out='<div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400 mb-1">'+esc(PO_HINT)+' \u00b7 '+PO_LIST.length+'</div>';
+      for(var k=0;k<PO_LIST.length;k++){
+        var x=PO_LIST[k], key=x.kind+':'+x.id, sel=(po===key);
+        out+='<button type="button" data-po="'+key+'" class="w-full text-left border rounded-xl mb-2 '+(sel?'border-emerald-400 bg-emerald-50':'border-emerald-100 bg-white hover:bg-emerald-50/70')+'">'+
+          '<div class="flex items-start justify-between gap-3 px-3 py-2">'+
+            '<div class="min-w-0" style="flex:1 1 320px">'+
+              '<div class="flex items-center gap-2 flex-wrap">'+
+                '<span class="text-[9px] font-extrabold uppercase rounded px-1.5 py-[1px]" style="background:'+(x.kind==='V'?'#e0f2fe':'#ecfeff')+';color:'+(x.kind==='V'?'#075985':'#0e7490')+'">'+(x.kind==='V'?'VENDOR':'CARGO')+'</span>'+
+                '<span class="text-[13px] font-extrabold" style="color:#065f46">'+esc(x.label)+'</span>'+
+                payStatusChip(x.status)+
+                (function(){ var tb=(x.kind==='V')?T['VENDOR_PAYOUTS']:T['CARGO_PAYOUTS']; return receiptChip(tb, tb?tb.id.indexOf(x.id):-1); })()+
+                (x.bad?'<span class="text-[9px] font-extrabold uppercase rounded-full px-2 py-[1px]" style="background:#fee2e2;color:#991b1b">val error</span>':'')+
+              '</div>'+
+              '<div class="text-[10px] mt-1" style="color:#64748b">'+esc(x.party||'\u2014')+' \u00b7 '+fmtDate(x.date)+'</div>'+
+              (function(){ var tb=(x.kind==='V')?T['VENDOR_PAYOUTS']:T['CARGO_PAYOUTS'], k=tb?tb.id.indexOf(x.id):-1; return k>=0?actorHtml(tb,k):''; })()+
+            '</div>'+
+            '<div class="flex items-center gap-4 text-right" style="flex:0 0 auto">'+
+              '<div><div class="text-[8px] font-extrabold uppercase" style="color:#94a3b8">amount</div>'+
+                '<div class="text-[13px] font-extrabold tabular-nums" style="color:#065f46">'+esc(x.sym)+' '+fmtM(x.amt,x.sym)+'</div></div>'+
+              '<div><div class="text-[8px] font-extrabold uppercase" style="color:#94a3b8">unallocated</div>'+
+                '<div class="text-[13px] font-extrabold tabular-nums" style="color:'+(x.rem>0.004?'#b45309':'#047857')+'">'+esc(x.sym)+' '+fmtM(x.rem,x.sym)+'</div></div>'+
+            '</div></div></button>';
+      }
+      box.innerHTML=out;
+      Array.prototype.forEach.call(box.querySelectorAll('[data-po]'), function(b){
+        b.onclick=function(){
+          var key=b.getAttribute('data-po');
+          if(key===po) return;
+          EDITPO.po=false; po=key; PO_PICK=false; renderPoDetail(key);
+        };
+      });
+    }
+
+    async function renderPoDetail(key){
+      var box=$('poDetail'); if(!box) return;
+      if(!key){ box.innerHTML=''; box.classList.add('hidden'); if($('poList')) $('poList').classList.remove('hidden'); return; }
+      var kind=poKindOf(key), id=poIdOf(key);
+      var tbl = kind==='V' ? T['VENDOR_PAYOUTS'] : T['CARGO_PAYOUTS'];
+      var r=tbl.id.indexOf(id); if(r<0) return;
+      if($('poList')) $('poList').classList.add('hidden');
+      box.classList.remove('hidden');
+
+      var isEdit=EDITPO.po, st=tbl.Status?tbl.Status[r]:'';
+      var sym=curSymById(tbl.Payout_Currency?tbl.Payout_Currency[r]:null);
+      var amt=q(tbl.Payout_Amt?tbl.Payout_Amt[r]:0);
+      var dist=q(tbl.Distributed_Amt?tbl.Distributed_Amt[r]:0);
+      var rem=q(tbl.Remaining_Amt?tbl.Remaining_Amt[r]:0);
+      var label=tbl.Payout_ID?tbl.Payout_ID[r]:('#'+id);
+      var party = kind==='V' ? vendorName(tbl.Vendor?tbl.Vendor[r]:null) : cargoName(tbl.Cargo?tbl.Cargo[r]:null);
+      var canFin=may('can_edit_finance');
+
+      var h='<div class="flex items-center justify-between gap-3 flex-wrap mb-3 pb-2" style="border-bottom:1px solid #d1fae5">'+
+        '<div class="flex items-center gap-2 min-w-0 flex-wrap">'+
+          '<button id="poBack" class="text-xs font-extrabold text-emerald-800 bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 rounded-lg px-2.5 py-1">\u2190 Back to list</button>'+
+          '<span class="text-base font-extrabold" style="color:#065f46">'+esc(label)+'</span>'+
+          '<span class="text-xs font-bold" style="color:#047857">'+esc(party||'\u2014')+'</span>'+
+          payStatusChip(st)+
+        '</div>'+
+        '<div class="flex items-center gap-2">'+
+          (canFin&&!isEdit?'<button id="poEdit" class="text-xs font-bold bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-50 rounded-lg px-3 py-1">\u270e Edit</button>':'')+
+          (canFin&&!isEdit&&st==='Draft'?'<button id="poPost" class="text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg px-3 py-1">\u2714 Post</button>':'')+
+          (canFin&&isEdit&&st!=='Canceled'?'<button id="poCancel" class="text-xs font-bold bg-white border border-amber-300 text-amber-800 hover:bg-amber-50 rounded-lg px-3 py-1">\u2298 Cancel</button>':'')+
+        '</div></div>';
+
+      var fc='mt-0.5 w-full min-w-0 border border-emerald-200 rounded-md px-1.5 py-[3px] text-[12px] bg-white text-gray-900';
+      function optList(list, nameFn, cur){
+        var o='<option value="">\u2014</option>';
+        for(var z=0;z<list.id.length;z++){ var vid=list.id[z];
+          o+='<option value="'+vid+'"'+(vid===cur?' selected':'')+'>'+esc(nameFn(vid))+'</option>'; }
+        return o;
+      }
+      function field(lbl, viewHtml, editHtml, span){
+        return '<div style="min-width:0;'+(span>1?'grid-column:span '+span:'')+'">'+
+          '<div style="font-size:8.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#34d399">'+lbl+'</div>'+
+          (isEdit? editHtml : '<div class="flex items-center" style="min-height:24px;font-size:12px;font-weight:700;color:#065f46">'+viewHtml+'</div>')+'</div>';
+      }
+
+      h+='<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px 14px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:10px 12px">'+
+        field(kind==='V'?'Vendor':'Cargo forwarder', esc(party||'\u2014'),
+          '<select id="pofParty" class="'+fc+'">'+optList(kind==='V'?T['VENDORS']:T['CARGOS'], kind==='V'?vendorName:cargoName, kind==='V'?(tbl.Vendor?tbl.Vendor[r]:null):(tbl.Cargo?tbl.Cargo[r]:null))+'</select>', 2)+
+        field('Payout date', esc(fmtDate(tbl.Payout_Date?tbl.Payout_Date[r]:null)),
+          '<input id="pofDate" type="date" value="'+dateStr(tbl.Payout_Date?tbl.Payout_Date[r]:null)+'" class="'+fc+'">')+
+        field('Currency', esc(curNameById(tbl.Payout_Currency?tbl.Payout_Currency[r]:null)||'\u2014'),
+          '<select id="pofCur" class="'+fc+'">'+optList(T['CURRENCIES'], function(cid){ return curNameById(cid)+' '+curSymById(cid); }, tbl.Payout_Currency?tbl.Payout_Currency[r]:null)+'</select>')+
+        field('Amount', esc(sym)+' '+fmtM(amt,sym),
+          '<input id="pofAmt" type="number" step="any" value="'+q(amt)+'" class="'+fc+' text-right tabular-nums">')+
+        field('Bank', esc(bankName(tbl.Payout_Bank?tbl.Payout_Bank[r]:null)||'\u2014'),
+          '<select id="pofBank" class="'+fc+'">'+optList(T['BANK_ACCOUNTS']||{id:[]}, bankName, tbl.Payout_Bank?tbl.Payout_Bank[r]:null)+'</select>')+
+        field('Reconciliation date', esc(fmtDate(tbl.Reconciliation_Date?tbl.Reconciliation_Date[r]:null)),
+          '<input id="pofRecon" type="date" value="'+dateStr(tbl.Reconciliation_Date?tbl.Reconciliation_Date[r]:null)+'" class="'+fc+'">')+
+        field('Status', payStatusChip(st), '<span class="text-[11px] font-bold" style="color:#047857">'+(st||'\u2014')+'</span>')+
+      '</div>';
+
+      h+='<div class="grid gap-2 mt-3" style="grid-template-columns:repeat(3,minmax(0,1fr))">'+
+        '<div class="rounded-xl p-2.5" style="border:1px solid #bbf7d0;background:#f7fef9"><div class="text-[9px] font-extrabold uppercase" style="color:#047857">amount</div>'+
+          '<div class="text-sm font-extrabold tabular-nums" style="color:#065f46">'+esc(sym)+' '+fmtM(amt,sym)+'</div></div>'+
+        '<div class="rounded-xl p-2.5" style="border:1px solid #bae6fd;background:#f0f9ff"><div class="text-[9px] font-extrabold uppercase" style="color:#0369a1">allocated</div>'+
+          '<div class="text-sm font-extrabold tabular-nums" style="color:#075985">'+esc(sym)+' '+fmtM(dist,sym)+'</div></div>'+
+        '<div class="rounded-xl p-2.5" style="border:1px solid #fde68a;background:#fffbeb"><div class="text-[9px] font-extrabold uppercase" style="color:#b45309">unallocated</div>'+
+          '<div class="text-sm font-extrabold tabular-nums" style="color:'+(rem>0.004?'#b45309':'#047857')+'">'+esc(sym)+' '+fmtM(rem,sym)+'</div></div>'+
+      '</div>';
+
+      if(isEdit){
+        h+='<div class="flex flex-wrap items-center justify-end gap-2 mt-2">'+
+             '<button id="pofSave" class="text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg px-3 py-1.5">Save payout</button>'+
+             '<button id="pofCancel" class="text-xs font-bold bg-white border border-slate-300 text-slate-600 hover:bg-slate-50 rounded-lg px-3 py-1.5">Cancel edit</button>'+
+           '</div>';
+      }
+
+      // allocations
+      var allocs=[];
+      if(kind==='V'){
+        var pt=await ensureTable('PAYOUT_TO_BILLS'); T['PAYOUT_TO_BILLS']=pt;
+        for(var a2=0;a2<pt.id.length;a2++) if(pt.Payout[a2]===id) allocs.push({ id:pt.id[a2], bill:pt.Bill[a2], amt:q(pt.Payout_To_Bill_Amt[a2]), link:pt.Cargo_Bill_Link?pt.Cargo_Bill_Link[a2]:(pt.Link?pt.Link[a2]:'') });
+      } else {
+        var pc=await ensureTable('PAYOUT_TO_CARGO_BILLS'); T['PAYOUT_TO_CARGO_BILLS']=pc;
+        for(var b2=0;b2<pc.id.length;b2++) if(pc.Payout[b2]===id) allocs.push({ id:pc.id[b2], bill:pc.Cargo_Bill[b2], amt:q(pc.Payout_To_Bill_Amt[b2]), link:pc.Cargo_Bill_Link?pc.Cargo_Bill_Link[b2]:'' });
+      }
+
+      h+='<div id="rcptBox"></div>';
+
+      h+='<div class="flex items-center justify-between mt-4 mb-1">'+
+        '<span class="text-[10px] font-extrabold uppercase tracking-wider" style="color:#047857">Allocations ('+allocs.length+')</span>'+
+        (canFin&&isEdit&&st!=='Canceled'?'<button id="poAlloc" class="text-xs font-bold bg-sky-700 hover:bg-sky-800 text-white rounded-lg px-3 py-1">+ Allocate</button>':'')+
+      '</div>';
+
+      var billTbl = kind==='V' ? T['BILLS'] : T['CARGO_BILLS'];
+      if(PO_PICK){
+        if(!billTbl || !billTbl.id.length){ if(kind==='V') billTbl=await ensureTable('BILLS'); else billTbl=await ensureTable('CARGO_BILLS'); }
+        var owner = kind==='V' ? (tbl.Vendor?tbl.Vendor[r]:null) : (tbl.Cargo?tbl.Cargo[r]:null);
+        var pcur = tbl.Payout_Currency?tbl.Payout_Currency[r]:null;
+        var opts='<option value="">pick an open bill\u2026</option>', cnt=0;
+        var taken={}; allocs.forEach(function(al){ taken[al.bill]=1; });
+        for(var x2=0;x2<billTbl.id.length;x2++){
+          var bid=billTbl.id[x2];
+          if(taken[bid]) continue;
+          if((billTbl.Status?billTbl.Status[x2]:'')!=='Posted') continue;
+          if(kind==='V'){ if(billTbl.Vendor && billTbl.Vendor[x2]!==owner) continue; }
+          else { if(billTbl.Cargo && billTbl.Cargo[x2]!==owner) continue; }
+          if(pcur!=null && (billTbl.Currency?billTbl.Currency[x2]:null)!==pcur) continue;   // same currency only
+          var unpaid=q((billTbl.Total_Bill_Amt?billTbl.Total_Bill_Amt[x2]:0)-(billTbl.Bill_Paid_Sum?billTbl.Bill_Paid_Sum[x2]:0));
+          if(unpaid<=0.004) continue;
+          var blabel = kind==='V' ? (billTbl.Bill_ID?billTbl.Bill_ID[x2]:('#'+bid)) : (billTbl.Cargo_Bill_ID?billTbl.Cargo_Bill_ID[x2]:('#'+bid));
+          opts+='<option value="'+bid+'">'+esc(blabel)+' \u00b7 unpaid '+esc(sym)+' '+fmtM(unpaid,sym)+'</option>';
+          cnt++;
+        }
+        h+='<div class="rounded-lg p-2 mb-2" style="background:#f0f9ff;border:1px solid #bae6fd">'+
+          '<div class="flex flex-wrap items-end gap-2">'+
+            '<div style="flex:2 1 260px;min-width:0"><div class="text-[8.5px] font-extrabold uppercase" style="color:#0369a1">Bill (same currency only)</div>'+
+              '<select id="poaBill" class="mt-0.5 w-full border border-sky-200 rounded-md px-1.5 py-[3px] text-[12px] bg-white text-gray-900">'+opts+'</select></div>'+
+            '<div style="flex:0 0 150px"><div class="text-[8.5px] font-extrabold uppercase" style="color:#0369a1">Amount ('+esc(sym)+')</div>'+
+              '<input id="poaAmt" type="number" step="any" value="'+q(rem>0?rem:0)+'" class="mt-0.5 w-full border border-sky-200 rounded-md px-1.5 py-[3px] text-[12px] text-right tabular-nums">'+
+              '<div class="text-[9px] mt-0.5" style="color:#64748b">unallocated: '+esc(sym)+' '+fmtM(rem,sym)+'</div></div>'+
+            (cnt?'<button id="poaAdd" class="text-xs font-bold bg-sky-700 hover:bg-sky-800 text-white rounded-lg px-3 py-1.5">Add</button>'
+                :'<span class="text-[11px] font-bold" style="color:#b45309">no open bills in this currency</span>')+
+            '<button id="poaClose" class="text-xs font-bold bg-white border border-slate-300 text-slate-600 rounded-lg px-2 py-1.5">\u2715</button>'+
+          '</div></div>';
+      }
+
+      if(allocs.length){
+        h+='<div class="rounded-lg overflow-hidden" style="border:1px solid #e0f2fe"><table class="w-full text-xs border-collapse table-fixed">'+
+          '<colgroup><col style="width:44%"><col style="width:20%"><col style="width:20%">'+(canFin&&isEdit&&st!=='Canceled'?'<col style="width:6%">':'')+'</colgroup>'+
+          '<thead><tr style="background:#f0f9ff;color:#0c4a6e">'+
+          '<th class="text-left py-1.5 pl-2 text-[8.5px] font-extrabold uppercase">Bill</th>'+
+          '<th class="text-right py-1.5 text-[8.5px] font-extrabold uppercase">Bill unpaid</th>'+
+          '<th class="text-right py-1.5 pr-2 text-[8.5px] font-extrabold uppercase">Allocated</th>'+
+          (canFin&&isEdit&&st!=='Canceled'?'<th></th>':'')+'</tr></thead><tbody>';
+        for(var z2=0;z2<allocs.length;z2++){
+          var al=allocs[z2];
+          if(!billTbl || !billTbl.id.length){ if(kind==='V') billTbl=await ensureTable('BILLS'); else billTbl=await ensureTable('CARGO_BILLS'); }
+          var br2=billTbl.id.indexOf(al.bill);
+          var blabel2 = kind==='V' ? (br2>=0&&billTbl.Bill_ID?billTbl.Bill_ID[br2]:('#'+al.bill)) : (br2>=0&&billTbl.Cargo_Bill_ID?billTbl.Cargo_Bill_ID[br2]:('#'+al.bill));
+          var bUnpaid = br2>=0 ? q((billTbl.Total_Bill_Amt?billTbl.Total_Bill_Amt[br2]:0)-(billTbl.Bill_Paid_Sum?billTbl.Bill_Paid_Sum[br2]:0)) : 0;
+          h+='<tr class="border-t border-sky-100">'+
+            '<td class="py-1 pl-2 truncate font-bold" style="color:#0c4a6e">'+esc(blabel2)+'</td>'+
+            '<td class="py-1 text-right tabular-nums" style="color:'+(bUnpaid>0.004?'#b91c1c':'#047857')+'">'+esc(sym)+' '+fmtM(bUnpaid,sym)+'</td>'+
+            '<td class="py-1 pr-2 text-right tabular-nums font-extrabold" style="color:#065f46">'+esc(sym)+' '+fmtM(al.amt,sym)+'</td>'+
+            (canFin&&isEdit&&st!=='Canceled'?'<td class="text-center"><button data-podel="'+al.id+'" class="text-red-400 hover:text-red-600">\u2715</button></td>':'')+
+          '</tr>';
+        }
+        h+='</tbody></table></div>';
+      } else {
+        h+='<div class="text-[11px] text-emerald-400 py-2">Nothing allocated yet'+(rem>0?' \u00b7 '+esc(sym)+' '+fmtM(rem,sym)+' unallocated':'')+'</div>';
+      }
+
+      box.innerHTML=h;
+      mountReceipts('rcptBox', kind==='V'?'VENDOR_PAYOUTS':'CARGO_PAYOUTS', id, isEdit, canFin, async function(){
+        invalidate(kind==='V'?'VENDOR_PAYOUTS':'CARGO_PAYOUTS'); await loadPayouts(); renderPoDetail(key);
+      });
+
+      // wiring
+      if($('poBack')) $('poBack').onclick=function(){ EDITPO.po=false; PO_PICK=false; po=null; $('poDetail').classList.add('hidden'); $('poDetail').innerHTML=''; $('poList').classList.remove('hidden'); loadPayouts(); };
+      if($('poEdit')) $('poEdit').onclick=function(){ EDITPO.po=true; renderPoDetail(key); };
+      if($('pofCancel')) $('pofCancel').onclick=function(){ EDITPO.po=false; renderPoDetail(key); };
+      if($('pofSave')) $('pofSave').onclick=function(){ savePayout(kind,id,key); };
+      if($('poPost')) $('poPost').onclick=function(){
+        (async function(){
+          try{ await grist.docApi.applyUserActions([['UpdateRecord', kind==='V'?'VENDOR_PAYOUTS':'CARGO_PAYOUTS', id, {Status:'Posted'}]]);
+            await audit(kind==='V'?'VENDOR_PAYOUTS':'CARGO_PAYOUTS', id, label, 'Posted', 'payout posted');
+            msg('payout posted','ok'); }
+          catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+          invalidate(kind==='V'?'VENDOR_PAYOUTS':'CARGO_PAYOUTS'); await loadPayouts(); renderPoDetail(key);
+        })();
+      };
+      if($('poCancel')) $('poCancel').onclick=function(){
+        (async function(){
+          if(allocs.length){ msg('cannot cancel - '+allocs.length+' allocation(s) still reference bills. Remove them first.','err'); return; }
+          var reason=prompt('Cancel '+label+' ?\n\nReason (required):','');
+          if(reason==null) return;
+          if(!reason.trim()){ msg('a cancel reason is required','err'); return; }
+          try{ await grist.docApi.applyUserActions([['UpdateRecord', kind==='V'?'VENDOR_PAYOUTS':'CARGO_PAYOUTS', id, {Status:'Canceled'}]]);
+            await audit(kind==='V'?'VENDOR_PAYOUTS':'CARGO_PAYOUTS', id, label, 'Canceled', reason.trim());
+            msg('payout canceled','ok'); }
+          catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+          invalidate(kind==='V'?'VENDOR_PAYOUTS':'CARGO_PAYOUTS'); await loadPayouts(); renderPoDetail(key);
+        })();
+      };
+      if($('poAlloc')) $('poAlloc').onclick=function(){ PO_PICK=true; renderPoDetail(key); };
+      if($('poaClose')) $('poaClose').onclick=function(){ PO_PICK=false; renderPoDetail(key); };
+      if($('poaBill')) $('poaBill').onchange=function(){
+        var bid=$('poaBill').value?Number($('poaBill').value):0; if(!bid) return;
+        var t2 = kind==='V' ? T['BILLS'] : T['CARGO_BILLS'];
+        var k2=t2.id.indexOf(bid); var unpaid=0;
+        if(k2>=0) unpaid=q((t2.Total_Bill_Amt?t2.Total_Bill_Amt[k2]:0)-(t2.Bill_Paid_Sum?t2.Bill_Paid_Sum[k2]:0));
+        var remNow=q(tbl.Remaining_Amt?tbl.Remaining_Amt[r]:0);
+        var v=Math.min(unpaid>0?unpaid:remNow, remNow);
+        if($('poaAmt')) $('poaAmt').value=q(v);
+      };
+      if($('poaAdd')) $('poaAdd').onclick=function(){
+        var bid=$('poaBill')?$('poaBill').value:'';
+        if(!bid){ msg('pick a bill first','err'); return; }
+        var amount=$('poaAmt')?Number($('poaAmt').value):0;
+        if(!amount||amount<=0){ msg('amount must be > 0','err'); return; }
+        var remNow=q(tbl.Remaining_Amt?tbl.Remaining_Amt[r]:0);
+        if(amount - remNow > 0.004){ msg('amount exceeds the unallocated balance ('+esc(sym)+' '+fmtM(remNow,sym)+')','err'); return; }
+        (async function(){
+          try{
+            if(kind==='V'){
+              await grist.docApi.applyUserActions([['AddRecord','PAYOUT_TO_BILLS',null,{ Payout:id, Bill:Number(bid), Payout_To_Bill_Amt:amount }]]);
+            } else {
+              await grist.docApi.applyUserActions([['AddRecord','PAYOUT_TO_CARGO_BILLS',null,{ Payout:id, Cargo_Bill:Number(bid), Payout_To_Bill_Amt:amount }]]);
+            }
+            await audit(kind==='V'?'VENDOR_PAYOUTS':'CARGO_PAYOUTS', id, label, 'Allocated', 'bill #'+bid+' '+amount);
+            invalidate('PAYOUT_TO_BILLS'); invalidate('PAYOUT_TO_CARGO_BILLS');
+            invalidate('VENDOR_PAYOUTS'); invalidate('CARGO_PAYOUTS'); invalidate('BILLS'); invalidate('CARGO_BILLS');
+            PO_PICK=false; msg('allocated','ok');
+          }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+          await loadPayouts(); renderPoDetail(key);
+        })();
+      };
+      Array.prototype.forEach.call(document.querySelectorAll('[data-podel]'), function(b){
+        b.onclick=function(){
+          var rowId=Number(b.getAttribute('data-podel'));
+          if(!confirm('Remove this allocation?')) return;
+          (async function(){
+            try{
+              await grist.docApi.applyUserActions([['RemoveRecord', kind==='V'?'PAYOUT_TO_BILLS':'PAYOUT_TO_CARGO_BILLS', rowId]]);
+              await audit(kind==='V'?'VENDOR_PAYOUTS':'CARGO_PAYOUTS', id, label, 'Allocation removed', 'row '+rowId);
+              invalidate('PAYOUT_TO_BILLS'); invalidate('PAYOUT_TO_CARGO_BILLS');
+              invalidate('VENDOR_PAYOUTS'); invalidate('CARGO_PAYOUTS'); invalidate('BILLS'); invalidate('CARGO_BILLS');
+              msg('allocation removed','ok');
+            }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+            await loadPayouts(); renderPoDetail(key);
+          })();
+        };
+      });
+    }
+
+    async function savePayout(kind, id, key){
+      var f={};
+      if($('pofParty')){ var pv=$('pofParty').value?Number($('pofParty').value):null; if(kind==='V') f.Vendor=pv; else f.Cargo=pv; }
+      if($('pofDate') && $('pofDate').value) f.Payout_Date=Math.floor(new Date($('pofDate').value+'T00:00:00').getTime()/1000);
+      if($('pofCur')) f.Payout_Currency=$('pofCur').value?Number($('pofCur').value):null;
+      if($('pofAmt')) f.Payout_Amt=$('pofAmt').value===''?0:Number($('pofAmt').value);
+      if($('pofBank')) f.Payout_Bank=$('pofBank').value?Number($('pofBank').value):null;
+      if($('pofRecon') && $('pofRecon').value) f.Reconciliation_Date=Math.floor(new Date($('pofRecon').value+'T00:00:00').getTime()/1000);
+      msg('saving payout\u2026');
+      try{
+        await grist.docApi.applyUserActions([['UpdateRecord', kind==='V'?'VENDOR_PAYOUTS':'CARGO_PAYOUTS', id, f]]);
+        await audit(kind==='V'?'VENDOR_PAYOUTS':'CARGO_PAYOUTS', id, '', 'Edited', 'payout updated');
+        EDITPO.po=false; msg('payout saved','ok');
+      }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+      invalidate(kind==='V'?'VENDOR_PAYOUTS':'CARGO_PAYOUTS'); await loadPayouts(); renderPoDetail(key);
+    }
+
+    // ================== CASH & FX ==================
+    function monthKey(v){
+      var d = (v==null) ? null : (typeof v==='number' ? new Date(v<1e11?v*1000:v) : new Date(String(v).length===10?String(v)+'T00:00:00':String(v)));
+      if(!d || isNaN(d)) return '';
+      return d.toISOString().slice(0,7);
+    }
+    function lastMonths(k){
+      var out=[], d=new Date(); d.setDate(1);
+      for(var i=0;i<k;i++){ out.push(d.toISOString().slice(0,7)); d.setMonth(d.getMonth()-1); }
+      return out;
+    }
+
+    async function loadCash(){
+      T['CUSTOMER_PAYMENTS']=await ensureTable('CUSTOMER_PAYMENTS');
+      T['VENDOR_PAYOUTS']=await ensureTable('VENDOR_PAYOUTS');
+      T['CARGO_PAYOUTS']=await ensureTable('CARGO_PAYOUTS');
+      T['INVOICES']=await ensureTable('INVOICES');
+      T['CARGO_INVOICES']=await ensureTable('CARGO_INVOICES');
+      T['BILLS']=await ensureTable('BILLS');
+      T['CARGO_BILLS']=await ensureTable('CARGO_BILLS');
+      T['CURRENCIES']=await ensureTable('CURRENCIES');
+
+      var months = lastMonths(Number($('cashMonths')?$('cashMonths').value:12)).reverse();
+      var cp=T['CUSTOMER_PAYMENTS'], vp=T['VENDOR_PAYOUTS'], cpp=T['CARGO_PAYOUTS'];
+
+      // cash in (IDR) by month
+      var inByMonth={}; months.forEach(function(m){ inByMonth[m]={n:0,amt:0,rem:0}; });
+      for(var a=0;a<cp.id.length;a++){
+        if((cp.Status?cp.Status[a]:'')!=='Posted') continue;
+        var mk=monthKey(cp.Payment_Date?cp.Payment_Date[a]:null);
+        if(!inByMonth[mk]) continue;
+        inByMonth[mk].n++; inByMonth[mk].amt+=q(cp.Payment_Amt_IDR?cp.Payment_Amt_IDR[a]:0);
+        inByMonth[mk].rem+=q(cp.Remaining_Amt?cp.Remaining_Amt[a]:0);
+      }
+
+      // cash out by currency x month
+      var outByCur={};
+      function addOut(tbl,r){
+        if((tbl.Status?tbl.Status[r]:'')!=='Posted') return;
+        var mk2=monthKey(tbl.Payout_Date?tbl.Payout_Date[r]:null);
+        if(months.indexOf(mk2)<0) return;
+        var curRef=tbl.Payout_Currency?tbl.Payout_Currency[r]:null;
+        var sym2=curSymById(curRef)||'?';
+        var nm=curNameById(curRef)||sym2;
+        if(!outByCur[nm]){ outByCur[nm]={sym:sym2, months:{}, total:0, rem:0}; months.forEach(function(m){ outByCur[nm].months[m]=0; }); }
+        var amt=q(tbl.Payout_Amt?tbl.Payout_Amt[r]:0);
+        outByCur[nm].months[mk2]+=amt; outByCur[nm].total+=amt;
+        outByCur[nm].rem+=q(tbl.Remaining_Amt?tbl.Remaining_Amt[r]:0);
+      }
+      for(var b=0;b<vp.id.length;b++) addOut(vp,b);
+      for(var c=0;c<cpp.id.length;c++) addOut(cpp,c);
+
+      // open exposure per currency
+      var inv=T['INVOICES'], cinv=T['CARGO_INVOICES'], bl=T['BILLS'], cb=T['CARGO_BILLS'];
+      var arTotal=0;
+      for(var d2=0;d2<inv.id.length;d2++){
+        if((inv.Status?inv.Status[d2]:'')!=='Posted') continue;
+        arTotal+=q(inv.Unpaid_Sum?inv.Unpaid_Sum[d2]:0);
+      }
+      for(var e=0;e<cinv.id.length;e++){
+        if((cinv.Status?cinv.Status[e]:'')!=='Posted') continue;
+        arTotal+=q(cinv.Unpaid_Sum?cinv.Unpaid_Sum[e]:0);
+      }
+      var apByCur={};
+      function addAp(tbl,r){
+        if((tbl.Status?tbl.Status[r]:'')!=='Posted') return;
+        var curRef=tbl.Currency?tbl.Currency[r]:null;
+        var nm=curNameById(curRef)||curSymById(curRef)||'?';
+        var sym2=curSymById(curRef)||'';
+        var unpaid=q((tbl.Total_Bill_Amt?tbl.Total_Bill_Amt[r]:0)-(tbl.Bill_Paid_Sum?tbl.Bill_Paid_Sum[r]:0));
+        if(unpaid<=0.004) return;
+        if(!apByCur[nm]) apByCur[nm]={sym:sym2, amt:0, n:0};
+        apByCur[nm].amt+=unpaid; apByCur[nm].n++;
+      }
+      for(var f=0;f<bl.id.length;f++) addAp(bl,f);
+      for(var g=0;g<cb.id.length;g++) addAp(cb,g);
+
+      // FX rate usage (weighted by document amount)
+      var rates={};
+      function addRate(curRef, total, totalIdr, typedRate){
+        if(!(total>0) && !(totalIdr>0) && typedRate>1){ total=1; totalIdr=typedRate; }
+        var nm=curNameById(curRef)||''; if(!nm || /^IDR$/i.test(nm)) return;
+        if(!(total>0) || !(totalIdr>0)) return;
+        if(!rates[nm]) rates[nm]={sumAmt:0,sumIdr:0,min:null,max:null,n:0};
+        var r=totalIdr/total;
+        rates[nm].sumAmt+=total; rates[nm].sumIdr+=totalIdr; rates[nm].n++;
+        if(rates[nm].min==null||r<rates[nm].min) rates[nm].min=r;
+        if(rates[nm].max==null||r>rates[nm].max) rates[nm].max=r;
+      }
+      for(var h=0;h<inv.id.length;h++){
+        if((inv.Status?inv.Status[h]:'')!=='Posted') continue;
+        addRate(inv.SO_Currency?inv.SO_Currency[h]:null,
+                q(inv.Subtotal_Same_Currency?inv.Subtotal_Same_Currency[h]:0),
+                q(inv.Subtotal_Same_Currency_To_IDR?inv.Subtotal_Same_Currency_To_IDR[h]:0),
+                q(inv.Used_Exch_Rate?inv.Used_Exch_Rate[h]:1));
+      }
+      for(var i2=0;i2<cinv.id.length;i2++){
+        if((cinv.Status?cinv.Status[i2]:'')!=='Posted') continue;
+        addRate(cinv.Currency?cinv.Currency[i2]:null,
+                q(cinv.Total_Invoice?cinv.Total_Invoice[i2]:0),
+                q(cinv.Total_Invoice_To_IDR?cinv.Total_Invoice_To_IDR[i2]:0),
+                q(cinv.Used_Exchange_Rate?cinv.Used_Exchange_Rate[i2]:1));
+      }
+
+      // unallocated money
+      var payRem=0;
+      for(var j=0;j<cp.id.length;j++){ if((cp.Status?cp.Status[j]:'')==='Posted') payRem+=q(cp.Remaining_Amt?cp.Remaining_Amt[j]:0); }
+      var poRem={};
+      Object.keys(outByCur).forEach(function(nm2){ if(outByCur[nm2].rem>0.004) poRem[nm2]={sym:outByCur[nm2].sym, amt:outByCur[nm2].rem}; });
+
+      paintCash(months, inByMonth, outByCur, arTotal, apByCur, rates, payRem, poRem);
+    }
+
+    function lineRow(label, val, strong){
+      return '<div class="flex items-center justify-between '+(strong?'mt-1.5 pt-1.5':'mt-0.5')+'" '+(strong?'style="border-top:1px solid #d1fae5"':'')+'>'+
+        '<span class="text-[11px]" style="color:'+(strong?'#065f46':'#64748b')+'">'+label+'</span>'+
+        '<span class="text-[11px] tabular-nums '+(strong?'font-extrabold':'font-bold')+'" style="color:'+(strong?'#065f46':'#334155')+'">'+val+'</span></div>';
+    }
+    function money2(v,sym){ return esc(sym||'')+' '+fmtM(v,sym); }
+
+    function cashCard(label, value, sub, tone){
+      var fg = tone==='red' ? '#991b1b' : tone==='amber' ? '#92400e' : '#065f46';
+      var bg = tone==='red' ? '#fef2f2' : tone==='amber' ? '#fffbeb' : '#f7fef9';
+      var bd = tone==='red' ? '#fecaca' : tone==='amber' ? '#fde68a' : '#bbf7d0';
+      return '<div class="rounded-xl p-2.5" style="border:1px solid '+bd+';background:'+bg+'">'+
+        '<div class="text-[9px] font-extrabold uppercase tracking-wider" style="color:'+fg+';opacity:.8">'+label+'</div>'+
+        '<div class="text-sm font-extrabold tabular-nums" style="color:'+fg+'">'+value+'</div>'+(sub?'<div class="text-[9px]" style="color:#64748b">'+sub+'</div>':'')+'</div>';
+    }
+
+    function paintCash(months, inByMonth, outByCur, arTotal, apByCur, rates, payRem, poRem){
+      var box=$('cashGrid'); if(!box) return;
+      var th='py-1.5 text-[8.5px] font-extrabold uppercase tracking-wider';
+
+      // ---- month table: cash in (IDR) vs cash out per currency ----
+      var outNames=Object.keys(outByCur);
+      var h='<div class="rounded-lg overflow-hidden mb-3" style="border:1px solid #d1fae5"><table class="w-full text-xs border-collapse table-fixed">';
+      h+='<colgroup><col style="width:12%"><col style="width:14%"><col style="width:14%"><col style="width:10%">';
+      outNames.forEach(function(){ h+='<col style="width:12.5%">'; });
+      h+='</colgroup><thead><tr style="background:#f0fdf4;color:#065f46">';
+      h+='<th class="text-left pl-2 '+th+'">Month</th>';
+      h+='<th class="text-right '+th+'">Cash in (IDR)</th>';
+      h+='<th class="text-right '+th+'">Unallocated in</th>';
+      h+='<th class="text-right '+th+'"># payments</th>';
+      outNames.forEach(function(nm){ h+='<th class="text-right '+th+'">Out '+esc(outByCur[nm].sym)+'</th>'; });
+      h+='</tr></thead><tbody>';
+      months.forEach(function(m){
+        var row=inByMonth[m]||{n:0,amt:0,rem:0};
+        h+='<tr class="border-t border-emerald-100">';
+        h+='<td class="py-1 pl-2 font-bold" style="color:#065f46">'+m+'</td>';
+        h+='<td class="py-1 text-right tabular-nums" style="color:'+(row.amt>0?'#065f46':'#cbd5e1')+'">'+(row.amt>0?'Rp '+fmtM(row.amt,'Rp'):'\u2014')+'</td>';
+        h+='<td class="py-1 text-right tabular-nums" style="color:'+(row.rem>0.004?'#92400e':'#cbd5e1')+'">'+(row.rem>0.004?'Rp '+fmtM(row.rem,'Rp'):'\u2014')+'</td>';
+        h+='<td class="py-1 text-right tabular-nums" style="color:#475569">'+(row.n||'\u2014')+'</td>';
+        outNames.forEach(function(nm){
+          var v=outByCur[nm].months[m]||0;
+          h+='<td class="py-1 text-right tabular-nums" style="color:'+(v>0?'#991b1b':'#cbd5e1')+'">'+(v>0?fmtM(v,outByCur[nm].sym):'\u2014')+'</td>';
+        });
+        h+='</tr>';
+      });
+      // totals
+      var inTot=0, inRem=0, inN=0;
+      months.forEach(function(m){ inTot+=(inByMonth[m]||{}).amt||0; inRem+=(inByMonth[m]||{}).rem||0; inN+=(inByMonth[m]||{}).n||0; });
+      h+='<tr style="background:#f8fafc;border-top:2px solid #cbd5e1">';
+      h+='<td class="py-1.5 pl-2 font-extrabold uppercase text-[10px]" style="color:#334155">total</td>';
+      h+='<td class="py-1.5 text-right tabular-nums font-extrabold" style="color:#065f46">Rp '+fmtM(inTot,'Rp')+'</td>';
+      h+='<td class="py-1.5 text-right tabular-nums font-extrabold" style="color:#92400e">Rp '+fmtM(inRem,'Rp')+'</td>';
+      h+='<td class="py-1.5 text-right tabular-nums font-extrabold" style="color:#334155">'+inN+'</td>';
+      outNames.forEach(function(nm){
+        h+='<td class="py-1.5 text-right tabular-nums font-extrabold" style="color:#991b1b">'+fmtM(outByCur[nm].total,outByCur[nm].sym)+'</td>';
+      });
+      h+='</tr></tbody></table></div>';
+
+      // ---- exposure + unallocated cards ----
+      h+='<div class="text-[10px] font-extrabold uppercase tracking-wider mb-1" style="color:#047857">Open exposure</div>';
+      h+='<div class="grid gap-2 mb-3" style="grid-template-columns:repeat(4,minmax(0,1fr))">';
+      h+=cashCard('Receivables (IDR)', 'Rp '+fmtM(arTotal,'Rp'), 'unpaid, posted invoices', arTotal>0?'default':'default');
+      var apKeys=Object.keys(apByCur);
+      if(!apKeys.length){ h+=cashCard('Payables', '\u2014', 'nothing outstanding'); }
+      apKeys.forEach(function(nm){
+        h+=cashCard('Payables ('+esc(nm)+')', esc(apByCur[nm].sym)+' '+fmtM(apByCur[nm].amt,apByCur[nm].sym), apByCur[nm].n+' open bill(s)', 'amber');
+      });
+      Object.keys(poRem).forEach(function(nm){
+        h+=cashCard('Unallocated payout ('+esc(nm)+')', esc(poRem[nm].sym)+' '+fmtM(poRem[nm].amt,poRem[nm].sym), 'payout cash not yet assigned', 'red');
+      });
+      h+=cashCard('Unallocated payments', 'Rp '+fmtM(payRem,'Rp'), 'customer cash not yet assigned', payRem>0.004?'amber':'default');
+      h+='</div>';
+
+      // ---- FX rates used ----
+      var rk=Object.keys(rates);
+      h+='<div class="text-[10px] font-extrabold uppercase tracking-wider mb-1" style="color:#047857">FX rates used (posted invoices)</div>';
+      if(!rk.length){
+        h+='<div class="text-[11px] text-emerald-400 py-1">No foreign-currency invoices posted</div>';
+      } else {
+        h+='<div class="rounded-lg overflow-hidden" style="border:1px solid #d1fae5"><table class="w-full text-xs border-collapse">'+
+          '<thead><tr style="background:#f0fdf4;color:#065f46">'+
+          '<th class="text-left py-1.5 pl-2 '+th+'">Currency</th>'+
+          '<th class="text-right '+th+'">Weighted avg rate</th>'+
+          '<th class="text-right '+th+'">Min</th><th class="text-right '+th+'">Max</th>'+
+          '<th class="text-right py-1.5 pr-2 '+th+'">Docs</th></tr></thead><tbody>';
+        rk.forEach(function(nm){
+          var v=rates[nm], avg=v.sumIdr/v.sumAmt;
+          h+='<tr class="border-t border-emerald-100">'+
+            '<td class="py-1 pl-2 font-extrabold" style="color:#065f46">'+esc(nm)+'</td>'+
+            '<td class="py-1 text-right tabular-nums font-extrabold" style="color:#0c4a6e">'+fmtq(avg)+'</td>'+
+            '<td class="py-1 text-right tabular-nums" style="color:#475569">'+fmtq(v.min)+'</td>'+
+            '<td class="py-1 text-right tabular-nums" style="color:#475569">'+fmtq(v.max)+'</td>'+
+            '<td class="py-1 pr-2 text-right tabular-nums" style="color:#475569">'+v.n+'</td>'+
+          '</tr>';
+        });
+        h+='</tbody></table></div>';
+      }
+
+      box.innerHTML=h;
+    }
+
+    // ================== DOCUMENTS REGISTER ==================
+    var DOC_TYPE='INV', DOC_ROWS=[], DOC_TIMER=null;
+
+    function docTables(){ return { INV:['INVOICES','Invoice_ID'], CRGINV:['CARGO_INVOICES','Cargo_Invoice_ID'],
+                                   BILL:['BILLS','Bill_ID'], CRGBILL:['CARGO_BILLS','Cargo_Bill_ID'] }; }
+
+    async function loadDocs(){
+      T['INVOICES']=await ensureTable('INVOICES');
+      T['CARGO_INVOICES']=await ensureTable('CARGO_INVOICES');
+      T['BILLS']=await ensureTable('BILLS');
+      T['CARGO_BILLS']=await ensureTable('CARGO_BILLS');
+      T['CUSTOMERS']=await ensureTable('CUSTOMERS');
+      T['VENDORS']=await ensureTable('VENDORS');
+      T['CARGOS']=await ensureTable('CARGOS');
+      T['CURRENCIES']=await ensureTable('CURRENCIES');
+
+      var map=docTables(), entry=map[DOC_TYPE], tbl=T[entry[0]], idField=entry[1];
+      var term=($('docSearch')?$('docSearch').value.trim():'').toLowerCase();
+      var stat=$('docStatus')?$('docStatus').value:'ALL';
+      var party=$('docParty')?$('docParty').value:'';
+      var year=$('docYear')?$('docYear').value:'';
+
+      DOC_ROWS=[];
+      for(var r=0;r<tbl.id.length;r++){
+        var st=tbl.Status?tbl.Status[r]:'';
+        if(stat!=='ALL' && st!==stat) continue;
+        var isInv = (DOC_TYPE==='INV'||DOC_TYPE==='CRGINV');
+        var sym2=curSymById(tbl.Currency?tbl.Currency[r]:(tbl.SO_Currency?tbl.SO_Currency[r]:null));
+        var partyName = DOC_TYPE==='INV'   ? custName(tbl.Customer?tbl.Customer[r]:null)
+                      : DOC_TYPE==='CRGINV'? refIds(tbl.Customer_List?tbl.Customer_List[r]:null).map(custName).join(', ')
+                      : DOC_TYPE==='BILL'  ? vendorName(tbl.Vendor?tbl.Vendor[r]:null)
+                      : cargoName(tbl.Cargo?tbl.Cargo[r]:null);
+        if(party){
+          var pid = DOC_TYPE==='INV'?tbl.Customer?tbl.Customer[r]:null
+                  : DOC_TYPE==='BILL'?tbl.Vendor?tbl.Vendor[r]:null
+                  : DOC_TYPE==='CRGBILL'?tbl.Cargo?tbl.Cargo[r]:null
+                  : null;
+          if(DOC_TYPE==='CRGINV'){ if(refIds(tbl.Customer_List?tbl.Customer_List[r]:null).indexOf(Number(party))<0) continue; }
+          else if(String(pid)!==String(party)) continue;
+        }
+        var y = tbl.Invoice_Year?tbl.Invoice_Year[r] : (tbl.Bill_Year?tbl.Bill_Year[r]:null);
+        if(year && String(y)!==String(year)) continue;
+        var label = tbl[idField]?tbl[idField][r]:('#'+tbl.id[r]);
+        if(term && ((label||'')+' '+(partyName||'')).toLowerCase().indexOf(term)<0) continue;
+        var totalNative = isInv ? q(tbl.Total_Invoice?tbl.Total_Invoice[r]:0) : q(tbl.Total_Bill_Amt?tbl.Total_Bill_Amt[r]:0);
+        var totalIdr = isInv ? q(tbl.Total_Invoice_IDR?tbl.Total_Invoice_IDR[r]:0) : null;
+        var paid = isInv ? q((DOC_TYPE==='INV'?tbl.Payment_Paid_Sum:tbl.Cargo_Payment_Paid_Sum)?.[r]??0)
+                         : q(tbl.Bill_Paid_Sum?tbl.Bill_Paid_Sum[r]:0);
+        var curCode = curNameById(tbl.Currency?tbl.Currency[r]:(tbl.SO_Currency?tbl.SO_Currency[r]:null)) || '';
+        var needsFin = false;
+        if(DOC_TYPE==='INV' && st==='Draft'){
+          var rateVal = q(tbl.CNY_Rate?tbl.CNY_Rate[r]:0) + q(tbl.USD_Rate?tbl.USD_Rate[r]:0);
+          var curNm2 = String(curCode||'').toUpperCase();
+          if(curNm2 && curNm2!=='IDR' && rateVal<=0) needsFin = true;
+          if(!(tbl.Due_Date?tbl.Due_Date[r]:null)) needsFin = true;
+        }
+        DOC_ROWS.push({ type:DOC_TYPE, id:tbl.id[r], label:label, party:partyName||'', sym:sym2, cur:curCode, needsFin:needsFin,
+          totalNative:totalNative, totalIdr:totalIdr, paid:paid, unpaid:(isInv?totalIdr:totalNative)-paid,
+          status:st, date:tbl.Invoice_Date?tbl.Invoice_Date[r]:(tbl.Bill_Date?tbl.Bill_Date[r]:null),
+          due:tbl.Due_Date?tbl.Due_Date[r]:null, days:q(tbl.Days_Overdue?tbl.Days_Overdue[r]:0),
+          reason:tbl.Cancel_Reason?tbl.Cancel_Reason[r]:'' });
+      }
+      DOC_ROWS.sort(function(a,b){
+        var da=a.date||0, db=b.date||0;
+        if(db!==da) return db-da;               // newest document date first
+        return (b.id||0)-(a.id||0);
+      });
+      paintDocs();
+    }
+
+    function docTypeLabel(t){ return t==='INV'?'INV':t==='CRGINV'?'CRG-INV':t==='BILL'?'BILL':'CRG-BILL'; }
+    function docTypeTone(t){ return t==='INV'||t==='CRGINV' ? ['#075985','#e0f2fe'] : ['#0e7490','#ecfeff']; }
+    function docStatusChip(st){
+      var tone = st==='Posted' ? ['#d1fae5','#047857'] : st==='Canceled' ? ['#fee2e2','#991b1b'] : ['#fef3c7','#92400e'];
+      return '<span class="text-[9px] font-extrabold uppercase rounded-full px-2 py-[1px]" style="background:'+tone[0]+';color:'+tone[1]+'">'+esc(st||'—')+'</span>';
+    }
+
+    function paintDocs(){
+      var box=$('docGrid'); if(!box) return;
+      var isInv = (DOC_TYPE==='INV'||DOC_TYPE==='CRGINV');
+      var subLabel = ({INV:'invoices',CRGINV:'cargo invoices',BILL:'bills',CRGBILL:'cargo bills'})[DOC_TYPE] || 'documents';
+      if(!DOC_ROWS.length){
+        box.innerHTML='<div class="text-xs text-emerald-400 py-4 text-center">No '+subLabel+' match these filters</div>';
+        var c0=$('docChip'); if(c0) c0.textContent='0';
+        return;
+      }
+
+      var counts={}; DOC_ROWS.forEach(function(x){ counts[x.status]=(counts[x.status]||0)+1; });
+      var chip=$('docChip');
+      if(chip) chip.textContent = DOC_ROWS.length+' · '+Object.keys(counts).map(function(k){ return k+' '+counts[k]; }).join(' · ');
+
+      // unpaid totals per currency — never summed across currencies
+      var totByCur={};
+      DOC_ROWS.forEach(function(x){ var k=x.sym||'?'; totByCur[k]=(totByCur[k]||0)+Math.max(0,x.unpaid); });
+
+      var th='py-1.5 text-[8.5px] font-extrabold uppercase tracking-wider';
+      var money=function(v,sym){ return isInv ? ('Rp '+fmtM(v,'Rp')) : (esc(sym)+' '+fmtM(v,sym)); };
+
+      var h='<div class="rounded-lg overflow-hidden" style="border:1px solid #d1fae5"><table class="w-full text-xs border-collapse table-fixed">'+
+        '<colgroup><col style="width:24%"><col style="width:16%"><col style="width:6%"><col style="width:10%"><col style="width:9%">'+
+        '<col style="width:12%"><col style="width:9%"><col style="width:7%"><col style="width:11%"></colgroup>'+
+        '<thead><tr style="background:#f0fdf4;color:#065f46">'+
+        '<th class="text-left py-1.5 pl-2 '+th+'">Document</th>'+
+        '<th class="text-left '+th+'">'+(DOC_TYPE==='INV'||DOC_TYPE==='CRGINV'?'Customer':DOC_TYPE==='BILL'?'Vendor':'Forwarder')+'</th>'+
+        '<th class="text-center '+th+'">Cur</th>'+
+        '<th class="text-left '+th+'">Date</th>'+
+        '<th class="text-left '+th+'">Due</th>'+
+        '<th class="text-right '+th+'">'+(isInv?'Total (IDR)':'Total')+'</th>'+
+        '<th class="text-right '+th+'">Paid</th>'+
+        '<th class="text-center '+th+'">Status</th>'+
+        '<th class="text-right py-1.5 pr-2 '+th+'">'+(isInv?'Unpaid (IDR)':'Unpaid')+'</th>'+
+        '</tr></thead><tbody>';
+
+      for(var i=0;i<DOC_ROWS.length;i++){
+        var x=DOC_ROWS[i], tt=docTypeTone(x.type);
+        h+='<tr class="border-t border-emerald-50 hover:bg-emerald-50/60 cursor-pointer '+(x.status==='Canceled'?'opacity-70':'')+'" data-doc="'+x.type+':'+x.id+'">'+
+          '<td class="py-1 pl-2 min-w-0"><div class="font-bold truncate" style="color:#0c4a6e">'+esc(x.label)+
+            (x.needsFin?' <span class="text-[8px] font-extrabold uppercase rounded px-1 py-[1px]" style="background:#fef3c7;border:1px solid #fde68a;color:#92400e" title="finance must complete rate / due date">needs finance</span>':'')+
+          '</div>'+
+            (x.reason?'<div class="text-[9px] truncate" title="'+esc(x.reason)+'" style="color:#b91c1c">\u2298 '+esc(x.reason)+'</div>':'')+
+            (function(){ var tb=T[{INV:'INVOICES',CRGINV:'CARGO_INVOICES',BILL:'BILLS',CRGBILL:'CARGO_BILLS'}[x.type]], k=tb?tb.id.indexOf(x.id):-1; return k>=0?actorHtml(tb,k):''; })()+
+          '</td>'+
+          '<td class="py-1 truncate" style="color:#334155">'+esc(x.party||'\u2014')+'</td>'+
+          '<td class="py-1 text-center"><span class="text-[9px] font-extrabold uppercase rounded px-1 py-[1px]" title="'+docTypeLabel(x.type)+'" style="background:'+tt[1]+';color:'+tt[0]+'">'+esc(x.cur||'\u2014')+'</span></td>'+
+          '<td class="py-1 text-[10px]" style="color:#475569">'+esc(fmtDate(x.date))+'</td>'+
+          '<td class="py-1 text-[10px]" style="color:#475569">'+esc(fmtDate(x.due))+'</td>'+
+          '<td class="py-1 text-right tabular-nums" style="color:#0c4a6e">'+money(x.totalNative,x.sym)+'</td>'+
+          '<td class="py-1 text-right tabular-nums" style="color:'+(x.paid>0.004?'#047857':'#94a3b8')+'">'+money(x.paid,x.sym)+'</td>'+
+          '<td class="py-1 text-center">'+docStatusChip(x.status)+'</td>'+
+          '<td class="py-1 pr-2 text-right tabular-nums font-bold" style="color:'+(x.unpaid>0.004?'#b91c1c':'#047857')+'">'+money(x.unpaid,x.sym)+'</td>'+
+        '</tr>';
+      }
+
+      h+='</tbody><tfoot><tr style="background:#f8fafc;border-top:2px solid #cbd5e1">'+
+        '<td colspan="8" class="py-1.5 pl-2 font-extrabold uppercase text-[10px]" style="color:#334155">open unpaid \u00b7 '+DOC_ROWS.length+' doc</td>'+
+        '<td class="py-1.5 pr-2 text-right tabular-nums font-extrabold text-[11px]" style="color:#0c4a6e">'+
+          Object.keys(totByCur).map(function(k){ return isInv ? ('Rp '+fmtM(totByCur[k],'Rp')) : (esc(k)+' '+fmtM(totByCur[k],k)); }).join(' \u00b7 ')+
+        '</td></tr></tfoot></table></div>';
+
+      box.innerHTML=h;
+      Array.prototype.forEach.call(box.querySelectorAll('[data-doc]'), function(tr){
+        tr.onclick=function(){
+          var v=tr.getAttribute('data-doc'), parts=v.split(':'), t=parts[0], id2=Number(parts[1]);
+          INV_EDIT=false; renderDocDetail(t,id2);
+        };
+      });
+    }
+
+    async function renderDocDetail(type,id){
+      var box=$('docDetail'); if(!box) return;
+      var map=docTables(), entry=map[type], tbl=T[entry[0]]; if(!tbl) return;
+      var r=tbl.id.indexOf(id); if(r<0) return;
+      if($('docGrid')) $('docGrid').classList.add('hidden');
+      box.classList.remove('hidden');
+
+      // ---- invoice context: SO / customer / SO currency / invoice date ----
+      var ctx='';
+      if(type==='INV'){
+        await ensureTable('SALES_ORDERS'); T['SALES_ORDERS']=FULL['SALES_ORDERS'];
+        var soRef=tbl.Sales_Order?tbl.Sales_Order[r]:null;
+        var soRow=(T['SALES_ORDERS']&&T['SALES_ORDERS'].id)?T['SALES_ORDERS'].id.indexOf(soRef):-1;
+        var soIdTxt = (soRow>=0 && T['SALES_ORDERS'].SO_ID) ? T['SALES_ORDERS'].SO_ID[soRow] : (soRef!=null?('#'+soRef):'');
+        var soCurId = tbl.SO_Currency?tbl.SO_Currency[r]:(soRow>=0&&T['SALES_ORDERS'].Currency?T['SALES_ORDERS'].Currency[soRow]:null);
+        var soCurTxt = curNameById(soCurId);
+        var custTxt = custName(tbl.Customer?tbl.Customer[r]:null);
+        function ctxCell(k,v){
+          return '<div class="min-w-0"><div class="text-[8px] font-extrabold uppercase tracking-wider" style="color:#94a3b8">'+k+'</div>'+
+            '<div class="text-[11px] font-bold truncate" style="color:#065f46">'+(v||'—')+'</div></div>';
+        }
+        ctx='<div class="grid gap-3 px-3 py-2 mb-2 rounded-xl" style="grid-template-columns:repeat(4,minmax(0,1fr));background:#f8fefb;border:1px solid #d1fae5">'+
+          ctxCell('Sales order', esc(soIdTxt))+ctxCell('Customer', esc(custTxt||'—'))+
+          ctxCell('SO currency', esc(soCurTxt||'—'))+
+          ctxCell('Invoice date', esc(fmtDate(tbl.Invoice_Date?tbl.Invoice_Date[r]:null)))+
+        '</div>';
+      }
+
+      var isInv=(type==='INV'||type==='CRGINV');
+      var label=tbl[entry[1]]?tbl[entry[1]][r]:('#'+id);
+      var sym2=curSymById(tbl.Currency?tbl.Currency[r]:(tbl.SO_Currency?tbl.SO_Currency[r]:null));
+      var st=tbl.Status?tbl.Status[r]:'';
+      var reason=tbl.Cancel_Reason?tbl.Cancel_Reason[r]:'';
+      var totalNative = isInv ? q(tbl.Total_Invoice?tbl.Total_Invoice[r]:0) : q(tbl.Total_Bill_Amt?tbl.Total_Bill_Amt[r]:0);
+      var totalIdr = isInv ? q(tbl.Total_Invoice_IDR?tbl.Total_Invoice_IDR[r]:0) : null;
+      var paid = isInv ? q((type==='INV'?tbl.Payment_Paid_Sum:tbl.Cargo_Payment_Paid_Sum)?.[r]??0) : q(tbl.Bill_Paid_Sum?tbl.Bill_Paid_Sum[r]:0);
+      var unpaid = (isInv?totalIdr:totalNative)-paid;
+      var due=tbl.Due_Date?tbl.Due_Date[r]:null, days=q(tbl.Days_Overdue?tbl.Days_Overdue[r]:0);
+
+      // allocations
+      var allocs=[];
+      if(type==='INV'){
+        var ai=await ensureTable('CUSTOMER_PAY_TO_INVOICES'); T['CUSTOMER_PAY_TO_INVOICES']=ai;
+        for(var a=0;a<ai.id.length;a++) if(ai.Invoice[a]===id) allocs.push({ moneyId:ai.Payment[a], amt:q(ai.Pay_To_Invoice_IDR[a]) });
+      } else if(type==='CRGINV'){
+        var ci=await ensureTable('CUSTOMER_PAY_TO_CARGO_INVOICES'); T['CUSTOMER_PAY_TO_CARGO_INVOICES']=ci;
+        for(var b=0;b<ci.id.length;b++) if(ci.Cargo_Invoice[b]===id) allocs.push({ moneyId:ci.Payment[b], amt:q(ci.Pay_To_Cargo_Invoice_IDR[b]) });
+      } else if(type==='BILL'){
+        var pb=await ensureTable('PAYOUT_TO_BILLS'); T['PAYOUT_TO_BILLS']=pb;
+        for(var c=0;c<pb.id.length;c++) if(pb.Bill[c]===id) allocs.push({ moneyId:pb.Payout[c], amt:q(pb.Payout_To_Bill_Amt[c]) });
+      } else {
+        var pc=await ensureTable('PAYOUT_TO_CARGO_BILLS'); T['PAYOUT_TO_CARGO_BILLS']=pc;
+        for(var d=0;d<pc.id.length;d++) if(pc.Cargo_Bill[d]===id) allocs.push({ moneyId:pc.Payout[d], amt:q(pc.Payout_To_Bill_Amt[d]) });
+      }
+
+      var h=ctx+'<div class="flex items-center justify-between gap-3 flex-wrap mb-3 pb-2" style="border-bottom:1px solid #d1fae5">'+
+        '<div class="flex items-center gap-2 min-w-0 flex-wrap">'+
+          '<button id="docBack" class="text-xs font-extrabold text-emerald-800 bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 rounded-lg px-2.5 py-1">← Back</button>'+
+          '<span class="text-[9px] font-extrabold uppercase rounded px-1.5 py-[1px]" style="background:'+docTypeTone(type)[1]+';color:'+docTypeTone(type)[0]+'">'+docTypeLabel(type)+'</span>'+
+          '<span class="text-base font-extrabold" style="color:#065f46">'+esc(label)+'</span>'+
+          docStatusChip(st)+
+        '</div>'+
+        '<div class="flex items-center gap-2">'+
+          ((type==='INV'||type==='CRGINV')&&may('can_edit_finance')&&st==='Draft'?'<button id="docPost" class="text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg px-3 py-1">✔ Post invoice</button>':'')+
+          (may('can_edit_finance')&&st!=='Canceled'?'<button id="docCancel" class="text-xs font-bold bg-white border border-amber-300 text-amber-800 hover:bg-amber-50 rounded-lg px-3 py-1">⊘ Cancel</button>':'')+
+        '</div></div>';
+
+      h+='<div class="grid gap-2" style="grid-template-columns:repeat(4,minmax(0,1fr))">'+
+        ['Total|'+(isInv?'Rp '+fmtM(totalIdr,'Rp'):esc(sym2)+' '+fmtM(totalNative,sym2)),
+         'Paid|'+(isInv?'Rp '+fmtM(paid,'Rp'):esc(sym2)+' '+fmtM(paid,sym2)),
+         'Unpaid|'+(isInv?'Rp '+fmtM(unpaid,'Rp'):esc(sym2)+' '+fmtM(unpaid,sym2)),
+         'Due|'+fmtDate(due)+(days?' ('+days+'d)':'')].map(function(t){
+          var p2=t.split('|');
+          return '<div class="rounded-xl p-2.5" style="border:1px solid #d1fae5;background:#f7fef9">'+
+            '<div class="text-[9px] font-extrabold uppercase" style="color:#047857">'+p2[0]+'</div>'+
+            '<div class="text-sm font-extrabold tabular-nums" style="color:#065f46">'+p2[1]+'</div></div>';
+        }).join('')+'</div>';
+
+      if(reason){
+        h+='<div class="mt-2 rounded-lg px-2 py-1.5 text-[11px] font-bold" style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b">⊘ Canceled — '+esc(reason)+'</div>';
+      }
+
+      h+='<div class="flex items-center justify-between mt-4 mb-1">'+
+        '<span class="text-[10px] font-extrabold uppercase tracking-wider" style="color:#047857">'+(isInv?'Payments':'Payouts')+' allocated ('+allocs.length+')</span></div>';
+      if(allocs.length){
+        h+='<div class="rounded-lg overflow-hidden" style="border:1px solid #e0f2fe"><table class="w-full text-xs border-collapse">'+
+          '<thead><tr style="background:#f0f9ff;color:#0c4a6e"><th class="text-left py-1.5 pl-2 text-[8.5px] font-extrabold uppercase">'+(isInv?'Payment':'Payout')+'</th>'+
+          '<th class="text-right py-1.5 pr-2 text-[8.5px] font-extrabold uppercase">Allocated</th></tr></thead><tbody>';
+        var moneyTbl = isInv ? await ensureTable('CUSTOMER_PAYMENTS')
+                     : (type==='BILL' ? await ensureTable('VENDOR_PAYOUTS') : await ensureTable('CARGO_PAYOUTS'));
+        for(var z=0;z<allocs.length;z++){
+          var al=allocs[z];
+          var mk = moneyTbl.id.indexOf(al.moneyId);
+          var plabel = mk>=0 && moneyTbl.Payment_ID ? moneyTbl.Payment_ID[mk]
+                     : (mk>=0 && moneyTbl.Payout_ID ? moneyTbl.Payout_ID[mk] : ('#'+al.moneyId));
+          h+='<tr class="border-t border-sky-100"><td class="py-1 pl-2 font-bold" style="color:#0c4a6e">'+esc(plabel)+'</td>'+
+             '<td class="py-1 pr-2 text-right tabular-nums font-bold" style="color:#065f46">'+(isInv?'Rp '+fmtM(al.amt,'Rp'):esc(sym2)+' '+fmtM(al.amt,sym2))+'</td></tr>';
+        }
+        h+='</tbody></table></div>';
+      } else {
+        h+='<div class="text-[11px] text-emerald-400 py-2">Nothing allocated</div>';
+      }
+
+      if(type==='INV'){
+        h+=invMoneyBlock(tbl, r, id);
+        h+=await invAddonBlock(id, tbl, r);
+        h+=await invBankBlock(id, tbl, r);
+      }
+
+      if(type==='CRGINV'){
+        h+=crgMoneyBlock(tbl, r, id);
+        h+=await crgAddonBlock(id, tbl, r);
+        h+=await crgBankBlock(id, tbl, r);
+      }
+
+      if(type==='CRGBILL'){
+        h+='<div class="mt-3 text-[10px]" style="color:#94a3b8">Linked cargo orders are managed in the Cargo Workbench; charge details are shown there.</div>';
+      }
+
+      box.innerHTML=h;
+
+      wireDatePickers();
+      if($('docBack')) $('docBack').onclick=function(){ INV_EDIT=false; $('docDetail').classList.add('hidden'); $('docDetail').innerHTML=''; if($('docGrid')) $('docGrid').classList.remove('hidden'); };
+      if($('docPost')) $('docPost').onclick=function(){
+        (async function(){
+          var tblName = (type==='CRGINV') ? 'CARGO_INVOICES' : 'INVOICES';
+          // cargo invoices: every linked cargo order must share the invoice currency
+          if(type==='CRGINV'){
+            var jn=await ensureTable('CARGO_INVOICE_ORDERS');
+            var co=await ensureTable('CARGO_ORDERS');
+            var invCur=tbl.Currency?tbl.Currency[r]:null, bad=[];
+            for(var i2=0;i2<jn.id.length;i2++){
+              if(jn.Cargo_Invoice[i2]!==id) continue;
+              var k2=co.id.indexOf(jn.Cargo_Order[i2]); if(k2<0) continue;
+              if((co.Currency?co.Currency[k2]:null)!==invCur) bad.push(co.Cargo_Order_ID?co.Cargo_Order_ID[k2]:('#'+jn.Cargo_Order[i2]));
+            }
+            if(bad.length){ msg('cannot post - currency mismatch: '+bad.join(', '),'err'); return; }
+          }
+          try{
+            await grist.docApi.applyUserActions([['UpdateRecord',tblName,id,{Status:'Posted'}]]);
+            await audit(tblName,id,label,'Posted','posted by finance');
+            msg(label+' posted','ok');
+          }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+          invalidate(tblName); await loadDocs(); renderDocDetail(type,id);
+        })();
+      };
+
+      if($('fcinvEdit')) $('fcinvEdit').onclick=function(){ INV_EDIT=true; renderDocDetail(type,id); };
+      if($('fcinvCancelEdit')) $('fcinvCancelEdit').onclick=function(){ INV_EDIT=false; renderDocDetail(type,id); };
+      if($('fcinvSave')) $('fcinvSave').onclick=function(){
+        (async function(){
+          var flds={};
+          function vv(id2){ var e=$(id2); return e?e.value:null; }
+          var dd2=vv('fcinv_Due_Date');
+          if(dd2){
+            if(!/^\d{4}-\d{2}-\d{2}$/.test(dd2)){ msg('Due date must be YYYY-MM-DD','err'); return; }
+            var dt2=new Date(dd2+'T00:00:00');
+            if(isNaN(dt2.getTime())){ msg('Due date is not a valid date','err'); return; }
+            flds.Due_Date=Math.floor(dt2.getTime()/1000);
+          }
+          ['CNY_Rate','USD_Rate'].forEach(function(k){
+            var val=vv('fcinv_'+k); if(val!==null) flds[k]= val===''?null:Number(val);
+          });
+          try{
+            await grist.docApi.applyUserActions([['UpdateRecord','CARGO_INVOICES',id,flds]]);
+            await audit('CARGO_INVOICES',id,label,'Edited','finance fields updated');
+            msg('finance fields saved','ok'); INV_EDIT=false;
+          }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+          invalidate('CARGO_INVOICES'); await loadDocs(); renderDocDetail(type,id);
+        })();
+      };
+      if($('fcinvAddAddon')) $('fcinvAddAddon').onclick=function(){
+        (async function(){
+          try{
+            await grist.docApi.applyUserActions([['AddRecord','CARGO_INVOICE_ADDON_ITEMS',null,{
+              Cargo_Invoice:id, Addon_Qty:1, Addon_U_Price:0, Currency:(tbl.Currency?tbl.Currency[r]:null) }]]);
+            invalidate('CARGO_INVOICE_ADDON_ITEMS');
+          }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+          invalidate('CARGO_INVOICES'); renderDocDetail(type,id);
+        })();
+      };
+      Array.prototype.forEach.call(document.querySelectorAll('[data-fca]'), function(el){
+        el.onchange=function(){
+          var aid2=Number(el.getAttribute('data-fca')), fld2=el.getAttribute('data-f'), val2=el.value;
+          var v3=(fld2==='Addon_Note')?val2:(val2===''?null:Number(val2));
+          (async function(){
+            try{
+              var o2={}; o2[fld2]=v3;
+              await grist.docApi.applyUserActions([['UpdateRecord','CARGO_INVOICE_ADDON_ITEMS',aid2,o2]]);
+              invalidate('CARGO_INVOICE_ADDON_ITEMS'); invalidate('CARGO_INVOICES');
+            }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+            renderDocDetail(type,id);
+          })();
+        };
+      });
+      if($('fcinvAddBank')) $('fcinvAddBank').onclick=function(){
+        (async function(){
+          try{
+            await grist.docApi.applyUserActions([['AddRecord','CARGO_INVOICE_BANKS',null,{ Cargo_Invoice:id, Nominal_IDR:0 }]]);
+            invalidate('CARGO_INVOICE_BANKS');
+          }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+          invalidate('CARGO_INVOICES'); renderDocDetail(type,id);
+        })();
+      };
+      Array.prototype.forEach.call(document.querySelectorAll('[data-fcb]'), function(el){
+        el.onchange=function(){
+          var bid3=Number(el.getAttribute('data-fcb')), fld3=el.getAttribute('data-f'), val3=el.value;
+          var v4=(fld3==='Note')?val3:(val3===''?null:Number(val3));
+          (async function(){
+            try{
+              var o3={}; o3[fld3]=v4;
+              await grist.docApi.applyUserActions([['UpdateRecord','CARGO_INVOICE_BANKS',bid3,o3]]);
+              invalidate('CARGO_INVOICE_BANKS'); invalidate('CARGO_INVOICES');
+            }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+            renderDocDetail(type,id);
+          })();
+        };
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-fcbdel]'), function(b){
+        b.onclick=function(){
+          var bid4=Number(b.getAttribute('data-fcbdel'));
+          if(!confirm('Remove this bank row?')) return;
+          (async function(){
+            try{ await grist.docApi.applyUserActions([['RemoveRecord','CARGO_INVOICE_BANKS',bid4]]);
+              invalidate('CARGO_INVOICE_BANKS'); invalidate('CARGO_INVOICES'); }
+            catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+            renderDocDetail(type,id);
+          })();
+        };
+      });
+      if($('finvEdit')) $('finvEdit').onclick=function(){ INV_EDIT=true; renderDocDetail(type,id); };
+      if($('finvCancelEdit')) $('finvCancelEdit').onclick=function(){ INV_EDIT=false; renderDocDetail(type,id); };
+      if($('finvSave')) $('finvSave').onclick=function(){
+        (async function(){
+          var flds={};
+          function v(id2){ var e=$(id2); return e?e.value:null; }
+          var dd=v('finv_Due_Date');
+          if(dd){
+            if(!/^\d{4}-\d{2}-\d{2}$/.test(dd)){ msg('Due date must be YYYY-MM-DD','err'); return; }
+            var dtm=new Date(dd+'T00:00:00');
+            if(isNaN(dtm.getTime())){ msg('Due date is not a valid date','err'); return; }
+            flds.Due_Date=Math.floor(dtm.getTime()/1000);
+          }
+          ['CNY_Rate','USD_Rate'].forEach(function(k){   // fee / DP belong to Sales
+            var val=v('finv_'+k); if(val!==null) flds[k]= val===''?null:Number(val);
+          });
+          // Include PO addon + variance-affects-fee toggles belong to Sales
+          try{
+            await grist.docApi.applyUserActions([['UpdateRecord','INVOICES',id,flds]]);
+            await audit('INVOICES',id,label,'Edited','finance fields updated');
+            msg('finance fields saved','ok'); INV_EDIT=false;
+          }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+          invalidate('INVOICES'); await loadDocs(); renderDocDetail(type,id);
+        })();
+      };
+
+      if($('finvAddAddon')) $('finvAddAddon').onclick=function(){
+        (async function(){
+          try{
+            await grist.docApi.applyUserActions([['AddRecord','INVOICE_ADDON_ITEMS',null,{ Invoice:id, Addon_Qty:1, Addon_U_Price:0 }]]);
+            invalidate('INVOICE_ADDON_ITEMS');
+          }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+          invalidate('INVOICES'); renderDocDetail(type,id);
+        })();
+      };
+      Array.prototype.forEach.call(document.querySelectorAll('[data-fia]'), function(el){
+        el.onchange=function(){
+          var aid=Number(el.getAttribute('data-fia')), fld=el.getAttribute('data-f'), val=el.value;
+          var v2=(fld==='Addon_Note')?val:(val===''?null:Number(val));
+          (async function(){
+            try{
+              await grist.docApi.applyUserActions([['UpdateRecord','INVOICE_ADDON_ITEMS',aid,(function(){ var o={}; o[fld]=v2; return o; })()]]);
+              invalidate('INVOICE_ADDON_ITEMS'); invalidate('INVOICES');
+            }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+            renderDocDetail(type,id);
+          })();
+        };
+      });
+      if($('finvAddBank')) $('finvAddBank').onclick=function(){
+        (async function(){
+          try{
+            await grist.docApi.applyUserActions([['AddRecord','INVOICE_BANKS',null,{ Invoice:id, Nominal_IDR:0 }]]);
+            invalidate('INVOICE_BANKS');
+          }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+          invalidate('INVOICES'); renderDocDetail(type,id);
+        })();
+      };
+      Array.prototype.forEach.call(document.querySelectorAll('[data-fib]'), function(el){
+        el.onchange=function(){
+          var bid=Number(el.getAttribute('data-fib')), fld=el.getAttribute('data-f'), val=el.value;
+          var v3=(fld==='Note')?val:(val===''?null:Number(val));
+          (async function(){
+            try{
+              await grist.docApi.applyUserActions([['UpdateRecord','INVOICE_BANKS',bid,(function(){ var o={}; o[fld]=v3; return o; })()]]);
+              invalidate('INVOICE_BANKS'); invalidate('INVOICES');
+            }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+            renderDocDetail(type,id);
+          })();
+        };
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-fibdel]'), function(b){
+        b.onclick=function(){
+          var bid2=Number(b.getAttribute('data-fibdel'));
+          if(!confirm('Remove this bank row?')) return;
+          (async function(){
+            try{ await grist.docApi.applyUserActions([['RemoveRecord','INVOICE_BANKS',bid2]]);
+              invalidate('INVOICE_BANKS'); invalidate('INVOICES'); }
+            catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+            renderDocDetail(type,id);
+          })();
+        };
+      });
+
+      if($('docDelete')) $('docDelete').onclick=function(){
+        (async function(){
+          if(st!=='Draft'){ msg('only drafts can be deleted','err'); return; }
+          if(paid>0.004 || allocs.length){ msg('cannot delete - money is allocated','err'); return; }
+          var typed=prompt('DELETE '+label+' ?\n\nType the document ID to confirm:','');
+          if(typed===null) return;
+          if(String(typed).trim()!==String(label).trim()){ msg('typed ID did not match','err'); return; }
+          try{
+            await grist.docApi.applyUserActions([['RemoveRecord', entry[0], id]]);
+            await audit(entry[0], id, label, 'Deleted', 'draft deleted (documents register)');
+            msg(label+' deleted','ok');
+          }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+          invalidate(entry[0]);
+          $('docDetail').classList.add('hidden'); $('docDetail').innerHTML='';
+          if($('docGrid')) $('docGrid').classList.remove('hidden');
+          await loadDocs();
+        })();
+      };
+      if($('docCancel')) $('docCancel').onclick=function(){
+        (async function(){
+          if(paid>0.004 || allocs.length){
+            msg('cannot cancel - '+(isInv?'Rp '+fmtM(paid,'Rp'):sym2+' '+fmtM(paid,sym2))+' is allocated to this document. Remove the allocation(s) first.','err');
+            return;
+          }
+          var why=prompt('Cancel '+label+' ?\n\nReason (required):','');
+          if(why===null) return;
+          if(!why.trim()){ msg('a cancel reason is required','err'); return; }
+          try{
+            await grist.docApi.applyUserActions([['UpdateRecord', entry[0], id, { Status:'Canceled', Cancel_Reason:why.trim() }]]);
+            await audit(entry[0], id, label, 'Canceled', why.trim());
+            msg(label+' canceled','ok');
+          }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+          invalidate(entry[0]);
+          await loadDocs(); renderDocDetail(type,id);
+        })();
+      };
+    }
+
+    function setDocType(t){
+      if(t===DOC_TYPE) return;
+      DOC_TYPE=t;
+      ['INV','BILL','CRGINV','CRGBILL'].forEach(function(n2){
+        Array.prototype.forEach.call(document.querySelectorAll('#docTypeBar [data-doctype="'+n2+'"]'), function(b){
+          var on=(n2===t);
+          b.style.background=on?'#047857':'transparent';
+          b.style.color=on?'#ffffff':'#065f46';
+        });
+      });
+      if($('docDetail')){ $('docDetail').classList.add('hidden'); $('docDetail').innerHTML=''; }
+      if($('docGrid')) $('docGrid').classList.remove('hidden');
+      if($('docParty')) $('docParty').value='';
+      renderDocPartyOptions();
+      renderDocYearOptions();
+      loadDocs();
+    }
+
+    function renderDocYearOptions(){
+      var sel=$('docYear'); if(!sel) return;
+      var map=docTables(), entry=map[DOC_TYPE], tbl=T[entry[0]]; if(!tbl) return;
+      var cur=sel.value, years={};
+      for(var i=0;i<tbl.id.length;i++){
+        var y = tbl.Invoice_Year?tbl.Invoice_Year[i] : (tbl.Bill_Year?tbl.Bill_Year[i]:null);
+        if(y) years[y]=1;
+      }
+      var ys=Object.keys(years).sort().reverse();
+      sel.innerHTML='<option value="">All years</option>'+ys.map(function(y){ return '<option value="'+y+'">'+y+'</option>'; }).join('');
+      if(cur) sel.value=cur;
+    }
+
+    function renderDocPartyOptions(){
+      var sel=$('docParty'); if(!sel) return;
+      var cur=sel.value, o='<option value="">Any party</option>';
+      if(DOC_TYPE==='INV'||DOC_TYPE==='CRGINV'){
+        var c=T['CUSTOMERS']; for(var i=0;i<c.id.length;i++) o+='<option value="'+c.id[i]+'">'+esc(c.Full_Name[i]||('#'+c.id[i]))+'</option>';
+      } else if(DOC_TYPE==='BILL'){
+        var v=T['VENDORS']; for(var j=0;j<v.id.length;j++) o+='<option value="'+v.id[j]+'">'+esc(v.Vendor_Name[j]||('#'+v.id[j]))+'</option>';
+      } else {
+        var g=T['CARGOS']; for(var k=0;k<g.id.length;k++) o+='<option value="'+g.id[k]+'">'+esc(g.Name[k]||('#'+g.id[k]))+'</option>';
+      }
+      sel.innerHTML=o; if(cur) sel.value=cur;
+    }
+
+    // ================== FINANCE INVOICE EDITOR ==================
+    var INV_EDIT=false;   // finance invoice editor: view first, edit on demand
+
+    // money fields Finance owns on a sales invoice (draft only)
+    function invMoneyBlock(tbl,r,id){
+      var st=tbl.Status?tbl.Status[r]:'';
+      var draft=(st==='Draft');
+      var canEdit=draft && may('can_edit_finance');
+      var editing=canEdit && INV_EDIT;
+      var fc='mt-0.5 w-full border border-emerald-200 rounded-md px-1.5 py-[3px] text-[12px] bg-white text-gray-900';
+      function fld(label, fname, val, step, disabled){
+        return '<label class="flex flex-col min-w-0 text-[8.5px] font-extrabold uppercase text-emerald-600">'+label+
+          '<input id="finv_'+fname+'" type="number" step="'+(step||'any')+'" '+(disabled?'disabled':'')+' value="'+num0(val)+'" class="'+fc+' text-right tabular-nums"></label>';
+      }
+      function dt(label, fname, val, disabled){
+        return '<label class="flex flex-col min-w-0 text-[8.5px] font-extrabold uppercase text-emerald-600">'+label+
+          dateField('finv_'+fname, val, disabled?'disabled':'', 'w-full')+'</label>';
+      }
+      var h='<div class="mt-3 rounded-xl p-3" style="border:1px solid #d1fae5;background:#f7fef9">'+
+        '<div class="flex items-center justify-between mb-1">'+
+          '<span class="text-[9px] font-extrabold uppercase tracking-wider" style="color:#047857">Finance fields</span>'+
+          (draft
+            ? (canEdit ? (editing ? '<span class="text-[10px] font-bold" style="color:#b45309">editing</span>'
+                                   : '<button id="finvEdit" class="text-[11px] font-extrabold bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-50 rounded-md px-2 py-[2px]">✎ Edit finance fields</button>')
+                       : '')
+            : '<span class="text-[10px] font-bold" style="color:#b45309">posted — locked (cancel &amp; reissue)</span>')+
+        '</div>'+
+        '<div class="grid grid-cols-2 md:grid-cols-3 gap-2">'+
+          dt('Due date','Due_Date', tbl.Due_Date?tbl.Due_Date[r]:null, !editing)+
+          fld('CNY rate','CNY_Rate', tbl.CNY_Rate?tbl.CNY_Rate[r]:0, 'any', !editing)+
+          fld('USD rate','USD_Rate', tbl.USD_Rate?tbl.USD_Rate[r]:0, 'any', !editing)+
+          fld('Fee % (sales)','Fee_Percent', tbl.Fee_Percent?tbl.Fee_Percent[r]:0, 'any', true)+
+          fld('DP % (sales)','DP_Shop_Percent', tbl.DP_Shop_Percent?tbl.DP_Shop_Percent[r]:0, 'any', true)+
+          fld('DP fix (sales)','DP_Shop_Fix', tbl.DP_Shop_Fix?tbl.DP_Shop_Fix[r]:0, 'any', true)+
+        '</div>'+
+        '<div class="flex flex-wrap items-center gap-4 mt-2 text-[10px] font-extrabold uppercase" style="color:#047857">'+
+          '<label class="inline-flex items-center gap-1.5"><input type="checkbox" id="finv_Include_PO_Addon" disabled '+((tbl.Include_PO_Addon&&tbl.Include_PO_Addon[r])?'checked':'')+' class="h-3.5 w-3.5"> Include PO addon</label>'+
+          '<label class="inline-flex items-center gap-1.5"><input type="checkbox" id="finv_Var_Over" disabled '+((tbl.Variance_Over_Affect_Fee&&tbl.Variance_Over_Affect_Fee[r])?'checked':'')+' class="h-3.5 w-3.5"> Variance over affects fee</label>'+
+          '<label class="inline-flex items-center gap-1.5"><input type="checkbox" id="finv_Var_Less" disabled '+((tbl.Variance_Less_Affect_Fee&&tbl.Variance_Less_Affect_Fee[r])?'checked':'')+' class="h-3.5 w-3.5"> Variance less affects fee</label>'+
+        '</div>'+
+        '<div class="mt-1 text-[10px]" style="color:#64748b">used rate <b>'+fmtq(q(tbl.Used_Exch_Rate?tbl.Used_Exch_Rate[r]:1))+'</b> · total <b>Rp '+fmtM(q(tbl.Total_Invoice_IDR?tbl.Total_Invoice_IDR[r]:0),'Rp')+'</b></div>'+
+        (editing?'<div class="flex justify-end gap-2 mt-2">'+
+          '<button id="finvCancelEdit" class="text-xs font-bold bg-white border border-slate-300 text-slate-600 hover:bg-slate-50 rounded-lg px-3 py-1">Cancel</button>'+
+          '<button id="finvSave" class="text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg px-3 py-1">Save finance fields</button></div>':'')+
+      '</div>';
+      return h;
+    }
+
+    function num0(v){ return v==null||isNaN(v)?'':Number(v); }
+    function dateStr2(v){
+      if(v==null||v==='') return '';
+      var d=(typeof v==='number')?new Date(v<1e11?v*1000:v):new Date(String(v).length===10?String(v)+'T00:00:00':String(v));
+      return isNaN(d)?'':d.toISOString().slice(0,10);
+    }
+
+    async function invAddonBlock(id,tbl,r){
+      var ad=await ensureTable('INVOICE_ADDON_ITEMS'); T['INVOICE_ADDON_ITEMS']=ad;
+      var aps=await ensureTable('ADDON_PRODUCTS'); T['ADDON_PRODUCTS']=aps;
+      var draft=((tbl.Status?tbl.Status[r]:'')==='Draft'), canEdit=draft&&may('can_edit_finance')&&INV_EDIT;
+      var rows=[]; for(var i=0;i<ad.id.length;i++) if(ad.Invoice[i]===id) rows.push(i);
+      var h='<div class="mt-3"><div class="flex items-center justify-between mb-1">'+
+        '<span class="text-[10px] font-extrabold uppercase tracking-wider" style="color:#047857">Invoice addons ('+rows.length+')</span>'+
+        (canEdit?'<button id="finvAddAddon" class="text-xs font-bold bg-sky-700 hover:bg-sky-800 text-white rounded-lg px-3 py-1">+ Addon</button>':'')+'</div>';
+      if(!rows.length){ h+='<div class="text-[11px] text-emerald-400 py-1">No addons</div>'; }
+      else {
+        var ai='border border-sky-200 rounded px-1 py-[2px] text-[11px] text-gray-900';
+        h+='<div class="rounded-lg overflow-auto" style="border:1px solid #e0f2fe"><table class="text-xs border-collapse" style="width:auto">'+
+          '<colgroup><col style="width:220px"><col style="width:220px"><col style="width:70px"><col style="width:110px"><col style="width:130px"></colgroup>'+
+          '<thead><tr style="background:#f0f9ff;color:#0c4a6e"><th class="text-left py-1.5 pl-2 text-[8.5px] font-extrabold uppercase">Addon</th>'+
+          '<th class="text-left py-1.5 pl-2 pr-2 text-[8.5px] font-extrabold uppercase">Note</th>'+
+          '<th class="text-right py-1.5 text-[8.5px] font-extrabold uppercase">Qty</th>'+
+          '<th class="text-right py-1.5 text-[8.5px] font-extrabold uppercase">U-price</th>'+
+          '<th class="text-right py-1.5 pr-2 text-[8.5px] font-extrabold uppercase">Amount</th></tr></thead><tbody>';
+        for(var k=0;k<rows.length;k++){
+          var rr=rows[k], aid=ad.id[rr];
+          var aopts='<option value="">—</option>';
+          var apTbl=T['ADDON_PRODUCTS']||{id:[],Name:[]};
+          for(var z=0;z<apTbl.id.length;z++){ var ap=apTbl.id[z];
+            aopts+='<option value="'+ap+'"'+(ap===ad.Addon_Product[rr]?' selected':'')+'>'+esc(apTbl.Name[z]||'')+'</option>'; }
+          h+='<tr class="border-t border-sky-100">'+
+            '<td class="py-1 pl-2">'+(canEdit
+              ? '<select data-fia="'+aid+'" data-f="Addon_Product" class="'+ai+' bg-white">'+aopts+'</select>'
+              : '<span class="font-bold" style="color:#0c4a6e">'+esc((function(){var t2=T['ADDON_PRODUCTS']||{id:[],Name:[]};var k2=t2.id.indexOf(ad.Addon_Product[rr]);return k2<0?'—':(t2.Name[k2]||'—');})())+'</span>')+'</td>'+
+            '<td class="py-1 pl-2 pr-2">'+(canEdit? '<input data-fia="'+aid+'" data-f="Addon_Note" value="'+esc(ad.Addon_Note?ad.Addon_Note[rr]:'')+'" class="'+ai+'" style="width:100%">' : '<div class="text-[10px] truncate" style="color:#64748b">'+esc(ad.Addon_Note?ad.Addon_Note[rr]:'')+'</div>')+'</td>'+
+            '<td class="py-1 text-right">'+(canEdit? '<input data-fia="'+aid+'" data-f="Addon_Qty" type="number" step="any" value="'+q(ad.Addon_Qty[rr])+'" class="'+ai+' text-right tabular-nums" style="width:100%">' : q(ad.Addon_Qty[rr]))+'</td>'+
+            '<td class="py-1 text-right">'+(canEdit? '<input data-fia="'+aid+'" data-f="Addon_U_Price" type="number" step="any" value="'+q(ad.Addon_U_Price[rr])+'" class="'+ai+' text-right tabular-nums" style="width:100%">' : fmtM(q(ad.Addon_U_Price[rr]),curSymById(ad.Currency?ad.Currency[rr]:null)))+'</td>'+
+            '<td class="py-1 pl-2 pr-2 text-right font-bold tabular-nums whitespace-nowrap" style="color:#065f46">'+esc(ad.Addon_Amt_Disp?ad.Addon_Amt_Disp[rr]:'')+'</td>'+
+          '</tr>';
+        }
+        h+='</tbody></table></div>';
+      }
+      return h+'</div>';
+    }
+
+    async function invBankBlock(id,tbl,r){
+      var bk=await ensureTable('INVOICE_BANKS'); T['INVOICE_BANKS']=bk;
+      var ba=await ensureTable('BANK_ACCOUNTS'); T['BANK_ACCOUNTS']=ba;
+      var draft=((tbl.Status?tbl.Status[r]:'')==='Draft'), canEdit=draft&&may('can_edit_finance')&&INV_EDIT;
+      var rows=[]; for(var i=0;i<bk.id.length;i++) if(bk.Invoice[i]===id) rows.push(i);
+      var tot=0; rows.forEach(function(x){ tot+=q(bk.Nominal_IDR[x]); });
+      var h='<div class="mt-3"><div class="flex items-center justify-between mb-1">'+
+        '<span class="text-[10px] font-extrabold uppercase tracking-wider" style="color:#047857">Bank split ('+rows.length+') · Rp '+fmtM(tot,'Rp')+'</span>'+
+        (canEdit?'<button id="finvAddBank" class="text-xs font-bold bg-sky-700 hover:bg-sky-800 text-white rounded-lg px-3 py-1">+ Bank</button>':'')+'</div>';
+      if(!rows.length){ h+='<div class="text-[11px] text-emerald-400 py-1">No bank rows</div>'; }
+      else {
+        var bi='border border-sky-200 rounded px-1 py-[2px] text-[11px] text-gray-900';
+        h+='<div class="rounded-lg overflow-auto" style="border:1px solid #e0f2fe"><table class="text-xs border-collapse" style="width:auto">'+
+          '<colgroup><col style="width:200px"><col style="width:220px"><col style="width:150px"><col style="width:34px"></colgroup>'+
+          '<thead><tr style="background:#f0f9ff;color:#0c4a6e"><th class="text-left py-1.5 pl-2 text-[8.5px] font-extrabold uppercase">Bank</th>'+
+          '<th class="text-left py-1.5 pl-2 text-[8.5px] font-extrabold uppercase">Note</th>'+
+          '<th class="text-right py-1.5 pr-2 text-[8.5px] font-extrabold uppercase">Nominal IDR</th>'+(canEdit?'<th></th>':'')+'</tr></thead><tbody>';
+        for(var k2=0;k2<rows.length;k2++){
+          var br=bk.id[rows[k2]];
+          var bopts='<option value="">—</option>';
+          for(var z2=0;z2<ba.id.length;z2++){ var bav=ba.id[z2];
+            bopts+='<option value="'+bav+'"'+(bav===bk.Bank_Acc[rows[k2]]?' selected':'')+'>'+esc(bankName(bav))+'</option>'; }
+          h+='<tr class="border-t border-sky-100">'+
+            '<td class="py-1 pl-2">'+(canEdit? '<select data-fib="'+br+'" data-f="Bank_Acc" class="'+bi+' bg-white">'+bopts+'</select>' : esc(bankName(bk.Bank_Acc[rows[k2]])))+'</td>'+
+            '<td class="py-1 pl-2 pr-2">'+(canEdit? '<input data-fib="'+br+'" data-f="Note" value="'+esc(bk.Note?bk.Note[rows[k2]]:'')+'" class="'+bi+'" style="width:100%">' : '<div class="text-[10px] truncate" style="color:#64748b">'+esc(bk.Note?bk.Note[rows[k2]]:'')+'</div>')+'</td>'+
+            '<td class="py-1 pl-2 pr-2 text-right">'+(canEdit? '<input data-fib="'+br+'" data-f="Nominal_IDR" type="number" step="any" value="'+q(bk.Nominal_IDR[rows[k2]])+'" class="'+bi+' text-right tabular-nums" style="width:100%">' : '<span class="tabular-nums font-bold" style="color:#065f46">Rp '+fmtM(q(bk.Nominal_IDR[rows[k2]]),'Rp')+'</span>')+'</td>'+
+            (canEdit?'<td class="text-center"><button data-fibdel="'+br+'" class="text-red-400 hover:text-red-600">✕</button></td>':'')+
+          '</tr>';
+        }
+        h+='</tbody></table></div>';
+      }
+      return h+'</div>';
+    }
+
+    var MON3=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    function toDateStr(sec){ var d=new Date(sec*1000);
+      return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+    function isoFromText(txt){
+      if(!txt) return null;
+      var str=String(txt).trim(); if(!str) return null;
+      var m=str.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/);
+      if(!m) return NaN;
+      var y=+m[1], mo=+m[2], d=+m[3];
+      if(mo<1||mo>12||d<1||d>31) return NaN;
+      var dt=new Date(Date.UTC(y,mo-1,d));
+      if(dt.getUTCMonth()!==mo-1||dt.getUTCDate()!==d) return NaN;
+      return Math.floor(dt.getTime()/1000);
+    }
+    function dateField(id, sec, dis, w){
+      var iso = sec ? toDateStr(sec) : '';
+      return '<span class="relative inline-flex items-center mt-0.5 w-full min-w-0">'+
+        '<input id="'+id+'" type="text" inputmode="numeric" autocomplete="off" placeholder="YYYY-MM-DD" value="'+iso+'" '+(dis||'')+' '+
+        'class="'+(w||'w-full')+' min-w-0 border border-emerald-200 rounded-md pl-1.5 pr-6 py-0.5 text-xs bg-white text-gray-900 tabular-nums">'+
+        '<button type="button" data-cal="'+id+'" '+(dis||'')+' title="Open calendar" '+
+          'class="absolute right-0 top-0 h-full w-6 rounded-r-md text-[11px] leading-none text-emerald-600 hover:bg-emerald-50 cursor-pointer">📅</button>'+
+      '</span>';
+    }
+
+    // ---------------- simple popup calendar (works in every browser) ----------------
+    var CAL=null;
+    function closeCal(){ if(CAL){ try{ CAL.remove(); }catch(e){} CAL=null; document.removeEventListener('mousedown', calOut, true); } }
+    function calOut(e){ if(CAL && !CAL.contains(e.target)) closeCal(); }
+    function openCal(btn, target){
+      closeCal();
+      var cur = isoFromText(target.value);
+      if(cur===null || isNaN(cur)) cur = Math.floor(Date.now()/1000);
+      var selDate = new Date(cur*1000);
+      var viewY = selDate.getFullYear(), viewM = selDate.getMonth();
+      var box = document.createElement('div');
+      box.style.cssText = 'position:fixed;z-index:99999;background:#fff;border:1px solid #a7f3d0;border-radius:12px;'+
+        'box-shadow:0 12px 28px rgba(6,78,59,.20);padding:10px;width:238px;font-size:12px;font-family:inherit';
+      function pad(n){ return String(n).padStart(2,'0'); }
+      function render(){
+        var first = new Date(viewY, viewM, 1);
+        var startDow = (first.getDay()+6)%7;              // Monday first
+        var days = new Date(viewY, viewM+1, 0).getDate();
+        var nav='display:inline-flex;align-items:center;justify-content:center;height:22px;width:22px;border-radius:6px;'+
+                'border:1px solid #d1fae5;background:#f0fdf4;color:#047857;font-weight:800;cursor:pointer';
+        var h = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">'+
+          '<button type="button" data-nav="-1" style="'+nav+'">‹</button>'+
+          '<b style="color:#065f46;font-size:12px">'+MON3[viewM]+' '+viewY+'</b>'+
+          '<button type="button" data-nav="1" style="'+nav+'">›</button></div>'+
+          '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;color:#10b981;'+
+          'font-size:8.5px;font-weight:800;letter-spacing:.04em;margin-bottom:3px">'+
+          ['Mo','Tu','We','Th','Fr','Sa','Su'].map(function(x){return '<div>'+x+'</div>';}).join('')+'</div>'+
+          '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px">';
+        for(var i=0;i<startDow;i++) h += '<div></div>';
+        for(var day=1; day<=days; day++){
+          var isSel = (selDate.getFullYear()===viewY && selDate.getMonth()===viewM && selDate.getDate()===day);
+          h += '<button type="button" data-day="'+day+'" style="padding:4px 0;border:none;border-radius:6px;cursor:pointer;'+
+               'font-weight:700;font-size:11px;color:'+(isSel?'#fff':'#065f46')+';background:'+(isSel?'#059669':'transparent')+'">'+day+'</button>';
+        }
+        h += '</div><div style="display:flex;justify-content:space-between;gap:6px;margin-top:8px">'+
+          '<button type="button" data-today="1" style="flex:1;font-size:10px;font-weight:800;color:#047857;background:#f0fdf4;'+
+          'border:1px solid #d1fae5;border-radius:6px;padding:4px 0;cursor:pointer">Today</button>'+
+          '<button type="button" data-clear="1" style="flex:1;font-size:10px;font-weight:800;color:#64748b;background:#fff;'+
+          'border:1px solid #e2e8f0;border-radius:6px;padding:4px 0;cursor:pointer">Clear</button></div>';
+        box.innerHTML = h;
+        Array.prototype.forEach.call(box.querySelectorAll('[data-nav]'), function(b){
+          b.onclick=function(){ viewM += Number(b.getAttribute('data-nav')); if(viewM<0){viewM=11;viewY--;} if(viewM>11){viewM=0;viewY++;} render(); };
+        });
+        Array.prototype.forEach.call(box.querySelectorAll('[data-day]'), function(b){
+          b.onclick=function(){
+            var dd=Number(b.getAttribute('data-day'));
+            var dt=new Date(viewY, viewM, dd);
+            target.value = dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate());
+            target.dispatchEvent(new Event('change'));
+            closeCal();
+          };
+        });
+        var tb=box.querySelector('[data-today]');
+        if(tb) tb.onclick=function(){ var n=new Date(); target.value=n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate()); target.dispatchEvent(new Event('change')); closeCal(); };
+        var cb=box.querySelector('[data-clear]');
+        if(cb) cb.onclick=function(){ target.value=''; target.dispatchEvent(new Event('change')); closeCal(); };
+      }
+      render();
+      document.body.appendChild(box);
+      var r = btn.getBoundingClientRect();
+      var left = Math.min(r.left, (window.innerWidth||800) - 250);
+      var top  = r.bottom + 4;
+      box.style.left = Math.max(6,left) + 'px';
+      box.style.top  = top + 'px';
+      if(top + box.offsetHeight > (window.innerHeight||600) - 8){
+        box.style.top = Math.max(6, r.top - box.offsetHeight - 4) + 'px';
+      }
+      CAL = box;
+      setTimeout(function(){ document.addEventListener('mousedown', calOut, true); }, 0);
+    }
+    function wireDatePickers(){
+      Array.prototype.forEach.call(document.querySelectorAll('button[data-cal]'), function(b){
+        var target = document.getElementById(b.getAttribute('data-cal'));
+        if(!target) return;
+        b.onclick=function(ev){ ev.preventDefault(); if(target.disabled) return; openCal(b, target); };
+      });
+    }
+
+    // ---- cargo invoice: finance-owned fields (rate / due) ----
+    function crgMoneyBlock(tbl,r,id){
+      var draft=((tbl.Status?tbl.Status[r]:'')==='Draft');
+      var canEdit=draft && may('can_edit_finance') && INV_EDIT;
+      var fc='mt-0.5 w-full border border-emerald-200 rounded-md px-1.5 py-[3px] text-[12px] bg-white text-gray-900';
+      function fld(label,fname,val){
+        return '<label class="flex flex-col min-w-0 text-[8.5px] font-extrabold uppercase text-emerald-600">'+label+
+          '<input id="fcinv_'+fname+'" type="number" step="any" '+(canEdit?'':'disabled')+' value="'+num0(val)+'" class="'+fc+' text-right tabular-nums"></label>';
+      }
+      var h='<div class="mt-3 rounded-xl p-3" style="border:1px solid #d1fae5;background:#f7fef9">'+
+        '<div class="flex items-center justify-between mb-1">'+
+          '<span class="text-[9px] font-extrabold uppercase tracking-wider" style="color:#047857">Finance fields</span>'+
+          (draft
+            ? (may('can_edit_finance') ? (INV_EDIT ? '<span class="text-[10px] font-bold" style="color:#b45309">editing</span>'
+                                              : '<button id="fcinvEdit" class="text-[11px] font-extrabold bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-50 rounded-md px-2 py-[2px]">✎ Edit finance fields</button>') : '')
+            : '<span class="text-[10px] font-bold" style="color:#b45309">posted — locked</span>')+
+        '</div>'+
+        '<div class="grid grid-cols-2 md:grid-cols-3 gap-2">'+
+          '<label class="flex flex-col min-w-0 text-[8.5px] font-extrabold uppercase text-emerald-600">Due date'+
+            dateField('fcinv_Due_Date', tbl.Due_Date?tbl.Due_Date[r]:null, canEdit?'':'disabled', 'w-full')+'</label>'+
+          fld('CNY rate','CNY_Rate', tbl.CNY_Rate?tbl.CNY_Rate[r]:0)+
+          fld('USD rate','USD_Rate', tbl.USD_Rate?tbl.USD_Rate[r]:0)+
+        '</div>'+
+        '<div class="mt-1 text-[10px]" style="color:#64748b">currency <b>'+esc(curNameById(tbl.Currency?tbl.Currency[r]:null))+'</b> (owned by cargo ops) · used rate <b>'+fmtq(q(tbl.Used_Exchange_Rate?tbl.Used_Exchange_Rate[r]:1))+'</b> · total <b>Rp '+fmtM(q(tbl.Total_Invoice_IDR?tbl.Total_Invoice_IDR[r]:0),'Rp')+'</b></div>'+
+        (canEdit?'<div class="flex justify-end gap-2 mt-2">'+
+          '<button id="fcinvCancelEdit" class="text-xs font-bold bg-white border border-slate-300 text-slate-600 hover:bg-slate-50 rounded-lg px-3 py-1">Cancel</button>'+
+          '<button id="fcinvSave" class="text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg px-3 py-1">Save finance fields</button></div>':'')+
+      '</div>';
+      return h;
+    }
+
+    async function crgAddonBlock(id,tbl,r){
+      var ad=await ensureTable('CARGO_INVOICE_ADDON_ITEMS'); T['CARGO_INVOICE_ADDON_ITEMS']=ad;
+      var aps=await ensureTable('ADDON_PRODUCTS'); T['ADDON_PRODUCTS']=aps;
+      var draft=((tbl.Status?tbl.Status[r]:'')==='Draft'), canEdit=draft&&may('can_edit_finance')&&INV_EDIT;
+      var rows=[]; for(var i=0;i<ad.id.length;i++) if(ad.Cargo_Invoice[i]===id) rows.push(i);
+      var h='<div class="mt-3"><div class="flex items-center justify-between mb-1">'+
+        '<span class="text-[10px] font-extrabold uppercase tracking-wider" style="color:#047857">Invoice addons ('+rows.length+')</span>'+
+        (canEdit?'<button id="fcinvAddAddon" class="text-xs font-bold bg-sky-700 hover:bg-sky-800 text-white rounded-lg px-3 py-1">+ Addon</button>':'')+'</div>';
+      if(!rows.length){ h+='<div class="text-[11px] text-emerald-400 py-1">No addons</div>'; }
+      else {
+        var ai='border border-sky-200 rounded px-1 py-[2px] text-[11px] text-gray-900';
+        h+='<div class="rounded-lg overflow-auto" style="border:1px solid #e0f2fe"><table class="text-xs border-collapse" style="width:auto">'+
+          '<colgroup><col style="width:210px"><col style="width:210px"><col style="width:64px"><col style="width:104px"><col style="width:120px"></colgroup>'+
+          '<thead><tr style="background:#f0f9ff;color:#0c4a6e"><th class="text-left py-1.5 pl-2 text-[8.5px] font-extrabold uppercase">Addon</th>'+
+          '<th class="text-left py-1.5 pl-2 text-[8.5px] font-extrabold uppercase">Note</th>'+
+          '<th class="text-right py-1.5 text-[8.5px] font-extrabold uppercase">Qty</th>'+
+          '<th class="text-right py-1.5 text-[8.5px] font-extrabold uppercase">U-price</th>'+
+          '<th class="text-right py-1.5 pr-2 text-[8.5px] font-extrabold uppercase">Amount</th></tr></thead><tbody>';
+        for(var k=0;k<rows.length;k++){
+          var rr=rows[k], aid=ad.id[rr];
+          var apTbl=T['ADDON_PRODUCTS']||{id:[],Name:[]};
+          var aopts='<option value="">—</option>';
+          for(var z=0;z<apTbl.id.length;z++){ var ap=apTbl.id[z];
+            aopts+='<option value="'+ap+'"'+(ap===ad.Addon_Product[rr]?' selected':'')+'>'+esc(apTbl.Name[z]||'')+'</option>'; }
+          var nm = (function(){ var k2=apTbl.id.indexOf(ad.Addon_Product[rr]); return k2<0?'—':(apTbl.Name[k2]||'—'); })();
+          h+='<tr class="border-t border-sky-100">'+
+            '<td class="py-1 pl-2 pr-2">'+(canEdit? '<select data-fca="'+aid+'" data-f="Addon_Product" class="'+ai+' bg-white">'+aopts+'</select>' : '<span class="font-bold" style="color:#0c4a6e">'+esc(nm)+'</span>')+'</td>'+
+            '<td class="py-1 pl-2 pr-2">'+(canEdit? '<input data-fca="'+aid+'" data-f="Addon_Note" value="'+esc(ad.Addon_Note?ad.Addon_Note[rr]:'')+'" class="'+ai+'" style="width:100%">' : '<div class="text-[10px] truncate" style="color:#64748b">'+esc(ad.Addon_Note?ad.Addon_Note[rr]:'')+'</div>')+'</td>'+
+            '<td class="py-1 text-right">'+(canEdit? '<input data-fca="'+aid+'" data-f="Addon_Qty" type="number" step="any" value="'+q(ad.Addon_Qty[rr])+'" class="'+ai+' text-right tabular-nums" style="width:100%">' : q(ad.Addon_Qty[rr]))+'</td>'+
+            '<td class="py-1 text-right">'+(canEdit? '<input data-fca="'+aid+'" data-f="Addon_U_Price" type="number" step="any" value="'+q(ad.Addon_U_Price[rr])+'" class="'+ai+' text-right tabular-nums" style="width:100%">' : fmtM(q(ad.Addon_U_Price[rr]),curSymById(ad.Currency?ad.Currency[rr]:null)))+'</td>'+
+            '<td class="py-1 pl-2 pr-2 text-right font-bold tabular-nums whitespace-nowrap" style="color:#065f46">'+esc(ad.Addon_Amt_Disp?ad.Addon_Amt_Disp[rr]:'')+'</td>'+
+          '</tr>';
+        }
+        h+='</tbody></table></div>';
+      }
+      return h+'</div>';
+    }
+
+    async function crgBankBlock(id,tbl,r){
+      var bk=await ensureTable('CARGO_INVOICE_BANKS'); T['CARGO_INVOICE_BANKS']=bk;
+      var ba=await ensureTable('BANK_ACCOUNTS'); T['BANK_ACCOUNTS']=ba;
+      var draft=((tbl.Status?tbl.Status[r]:'')==='Draft'), canEdit=draft&&may('can_edit_finance')&&INV_EDIT;
+      var rows=[]; for(var i=0;i<bk.id.length;i++) if(bk.Cargo_Invoice[i]===id) rows.push(i);
+      var tot=0; rows.forEach(function(x){ tot+=q(bk.Nominal_IDR[x]); });
+      var h='<div class="mt-3"><div class="flex items-center justify-between mb-1">'+
+        '<span class="text-[10px] font-extrabold uppercase tracking-wider" style="color:#047857">Bank split ('+rows.length+') · Rp '+fmtM(tot,'Rp')+'</span>'+
+        (canEdit?'<button id="fcinvAddBank" class="text-xs font-bold bg-sky-700 hover:bg-sky-800 text-white rounded-lg px-3 py-1">+ Bank</button>':'')+'</div>';
+      if(!rows.length){ h+='<div class="text-[11px] text-emerald-400 py-1">No bank rows</div>'; }
+      else {
+        var bi='border border-sky-200 rounded px-1 py-[2px] text-[11px] text-gray-900';
+        h+='<div class="rounded-lg overflow-auto" style="border:1px solid #e0f2fe"><table class="text-xs border-collapse" style="width:auto">'+
+          '<colgroup><col style="width:200px"><col style="width:220px"><col style="width:150px"><col style="width:34px"></colgroup>'+
+          '<thead><tr style="background:#f0f9ff;color:#0c4a6e"><th class="text-left py-1.5 pl-2 text-[8.5px] font-extrabold uppercase">Bank</th>'+
+          '<th class="text-left py-1.5 pl-2 text-[8.5px] font-extrabold uppercase">Note</th>'+
+          '<th class="text-right py-1.5 pr-2 text-[8.5px] font-extrabold uppercase">Nominal IDR</th>'+(canEdit?'<th></th>':'')+'</tr></thead><tbody>';
+        for(var k2=0;k2<rows.length;k2++){
+          var br=bk.id[rows[k2]];
+          var bopts='<option value="">—</option>';
+          for(var z2=0;z2<ba.id.length;z2++){ var bav=ba.id[z2];
+            bopts+='<option value="'+bav+'"'+(bav===bk.Bank_Acc[rows[k2]]?' selected':'')+'>'+esc(bankName(bav))+'</option>'; }
+          h+='<tr class="border-t border-sky-100">'+
+            '<td class="py-1 pl-2">'+(canEdit? '<select data-fcb="'+br+'" data-f="Bank_Acc" class="'+bi+' bg-white">'+bopts+'</select>' : esc(bankName(bk.Bank_Acc[rows[k2]])))+'</td>'+
+            '<td class="py-1 pl-2 pr-2">'+(canEdit? '<input data-fcb="'+br+'" data-f="Note" value="'+esc(bk.Note?bk.Note[rows[k2]]:'')+'" class="'+bi+'" style="width:100%">' : '<div class="text-[10px] truncate" style="color:#64748b">'+esc(bk.Note?bk.Note[rows[k2]]:'')+'</div>')+'</td>'+
+            '<td class="py-1 pl-2 pr-2 text-right">'+(canEdit? '<input data-fcb="'+br+'" data-f="Nominal_IDR" type="number" step="any" value="'+q(bk.Nominal_IDR[rows[k2]])+'" class="'+bi+' text-right tabular-nums" style="width:100%">' : '<span class="tabular-nums font-bold" style="color:#065f46">Rp '+fmtM(q(bk.Nominal_IDR[rows[k2]]),'Rp')+'</span>')+'</td>'+
+            (canEdit?'<td class="text-center"><button data-fcbdel="'+br+'" class="text-red-400 hover:text-red-600">✕</button></td>':'')+
+          '</tr>';
+        }
+        h+='</tbody></table></div>';
+      }
+      return h+'</div>';
+    }
+
+    // ================== tabs ==================
+    var TAB='payments';
+    var TABS=['payments','receivables','payouts','payables','cash','docs'];
+    function setTab(t){
+      if(t===TAB) return;
+      TAB=t;
+      TABS.forEach(function(n){ var el=$('tab-'+n); if(el) el.classList.toggle('hidden', n!==t); });
+      Array.prototype.forEach.call(document.querySelectorAll('#tabBar .tabbtn'), function(b){
+        var on=b.getAttribute('data-tab')===t;
+        b.style.background=on?'#047857':'transparent';
+        b.style.color=on?'#ffffff':'#065f46';
+      });
+      if(t==='payments') loadPayments();
+      if(t==='receivables') loadAR();
+      if(t==='payables') loadAP();
+      if(t==='payouts') loadPayouts();
+      if(t==='cash') loadCash();
+      if(t==='docs'){
+        Array.prototype.forEach.call(document.querySelectorAll('#docTypeBar [data-doctype]'), function(b){
+          var on=(b.getAttribute('data-doctype')===DOC_TYPE);
+          b.style.background=on?'#047857':'transparent';
+          b.style.color=on?'#ffffff':'#065f46';
+        });
+        renderDocPartyOptions(); renderDocYearOptions(); loadDocs();
+      }
+    }
+
+    // ================== start ==================
+    (async function(){
+      try{
+      await identity();
+      T['ROLES']=await ensureTable('ROLES');
+      T['TEAM_MEMBERS']=await ensureTable('TEAM_MEMBERS');
+      T['TEAM_ROLE_MEMBERS']=await ensureTable('TEAM_ROLE_MEMBERS');
+      await loadRole();
+      $('who').textContent=(me.userId!=null?'uid:'+me.userId:'anon')+' → '+(ROLE||'no role')+
+        ' · fin:'+(may('can_edit_finance')?1:0)+' post:'+(may('can_post')?1:0);
+
+      Array.prototype.forEach.call(document.querySelectorAll('#tabBar .tabbtn'), function(b){
+        b.onclick=function(){ setTab(b.getAttribute('data-tab')); };
+      });
+
+      await loadPayments();
+      setTab('payments');
+      Array.prototype.forEach.call(document.querySelectorAll('#tabBar .tabbtn'), function(b){
+        var on=b.getAttribute('data-tab')==='payments';
+        b.style.background=on?'#047857':'transparent';
+        b.style.color=on?'#ffffff':'#065f46';
+      });
+
+      if($('paySearch')) $('paySearch').oninput=function(){ clearTimeout(PAY_TIMER); PAY_TIMER=setTimeout(loadPayments,300); };
+      if($('payStatus')) $('payStatus').onchange=loadPayments;
+      if($('arSearch')) $('arSearch').oninput=function(){ clearTimeout(PAY_TIMER); PAY_TIMER=setTimeout(loadAR,300); };
+      if($('arType')) $('arType').onchange=loadAR;
+      if($('arBucket')) $('arBucket').onchange=loadAR;
+      if($('arOpenOnly')) $('arOpenOnly').onchange=loadAR;
+      if($('arStatus')) $('arStatus').onchange=loadAR;
+
+      if($('apSearch')) $('apSearch').oninput=function(){ clearTimeout(PAY_TIMER); PAY_TIMER=setTimeout(loadAP,300); };
+      if($('apType')) $('apType').onchange=loadAP;
+      if($('apBucket')) $('apBucket').onchange=loadAP;
+      if($('apOpenOnly')) $('apOpenOnly').onchange=loadAP;
+      if($('apStatus')) $('apStatus').onchange=loadAP;
+
+      if($('poSearch')) $('poSearch').oninput=function(){ clearTimeout(PAY_TIMER); PAY_TIMER=setTimeout(loadPayouts,300); };
+      if($('poStatus')) $('poStatus').onchange=loadPayouts;
+      if($('cashMonths')) $('cashMonths').onchange=loadCash;
+      Array.prototype.forEach.call(document.querySelectorAll('#docTypeBar [data-doctype]'), function(b){
+        b.onclick=function(){ setDocType(b.getAttribute('data-doctype')); };
+      });
+      if($('docSearch')) $('docSearch').oninput=function(){ clearTimeout(DOC_TIMER); DOC_TIMER=setTimeout(loadDocs,300); };
+      if($('docStatus')) $('docStatus').onchange=loadDocs;
+      if($('docParty')) $('docParty').onchange=loadDocs;
+      if($('docYear')) $('docYear').onchange=loadDocs;
+      if($('btnNewPo')) $('btnNewPo').onclick=function(){
+        if(!may('can_edit_finance')){ msg('no rights to create payouts','err'); return; }
+        (async function(){
+          try{
+            await grist.docApi.applyUserActions([['AddRecord','VENDOR_PAYOUTS',null,{
+              Status:'Draft', Payout_Date:todayEpoch(), Payout_Amt:0 }]]);
+            invalidate('VENDOR_PAYOUTS');
+            T['VENDOR_PAYOUTS']=await ensureTable('VENDOR_PAYOUTS');
+            var ids=T['VENDOR_PAYOUTS'].id.slice().sort(function(a,b){ return b-a; });
+            po='V:'+ids[0]; EDITPO.po=true; PO_PICK=false;
+            await loadPayouts(); renderPoDetail(po);
+            msg('vendor payout created','ok');
+          }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+        })();
+      };
+      if($('btnNewCpo')) $('btnNewCpo').onclick=function(){
+        if(!may('can_edit_finance')){ msg('no rights to create payouts','err'); return; }
+        (async function(){
+          try{
+            await grist.docApi.applyUserActions([['AddRecord','CARGO_PAYOUTS',null,{
+              Status:'Draft', Payout_Date:todayEpoch(), Payout_Amt:0 }]]);
+            invalidate('CARGO_PAYOUTS');
+            T['CARGO_PAYOUTS']=await ensureTable('CARGO_PAYOUTS');
+            var ids=T['CARGO_PAYOUTS'].id.slice().sort(function(a,b){ return b-a; });
+            po='C:'+ids[0]; EDITPO.po=true; PO_PICK=false;
+            await loadPayouts(); renderPoDetail(po);
+            msg('cargo payout created','ok');
+          }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+        })();
+      };
+
+      if($('btnNewPay')) $('btnNewPay').onclick=function(){
+        if(!may('can_edit_finance')){ msg('no rights to create payments','err'); return; }
+        (async function(){
+          try{
+            await grist.docApi.applyUserActions([['AddRecord','CUSTOMER_PAYMENTS',null,{
+              Status:'Draft', Payment_Date:todayEpoch(), Payment_Amt_IDR:0 }]]);
+            var nid=null;
+            invalidate('CUSTOMER_PAYMENTS');
+            T['CUSTOMER_PAYMENTS']=await ensureTable('CUSTOMER_PAYMENTS');
+            var ids=T['CUSTOMER_PAYMENTS'].id.slice().sort(function(a,b){ return b-a; });
+            nid=ids[0];
+            pay=nid; EDIT.pay=true; PAY_PICK=false;
+            await loadPayments(); if(nid) renderPayDetail(nid);
+            msg('payment created','ok');
+          }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
+        })();
+      };
+      }catch(e){ msg('start error: '+(e&&e.message||e),'err'); }
+    })();
+  </script>
+</body>
+</html>
