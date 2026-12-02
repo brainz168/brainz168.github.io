@@ -1,0 +1,6 @@
+kmd/grist/custom-widgets/README.md
+kmd/grist/custom-widgets/.tool-versions
+kmd/grist/custom-widgets/registry.json
+kmd/grist/custom-widgets/**/README.md
+kmd/grist/custom-widgets/**/meta.json
+kmd/grist/custom-widgets/**/ref-formula.txt
