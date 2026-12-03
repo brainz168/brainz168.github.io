@@ -160,20 +160,15 @@ input[type=number]{-moz-appearance:textfield}
   </div>
 
   <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
+  <script src="../shared/kit.js?v=10"></script>
+  <link rel="stylesheet" href="../shared/kit.css?v=1">
   <script>
     // required before any docApi call (fetchTable returns nothing until this resolves)
     grist.ready({ requiredAccess: 'full' });
 
-    // ================== kit ==================
-    var T = {};
-    ['CUSTOMERS','CURRENCIES','BANK_ACCOUNTS','CUSTOMER_PAYMENTS','CUSTOMER_PAY_TO_INVOICES',
-     'CUSTOMER_PAY_TO_CARGO_INVOICES','INVOICES','CARGO_INVOICES','ROLES','TEAM_MEMBERS',
-     'TEAM_ROLE_MEMBERS','AUDIT_LOG'].forEach(function(t){ T[t]={ id:[] }; });
-
-    var ROLE=null, CAP={}, me={ userId:null, email:null };
-    var $=function(id){ return document.getElementById(id); };
-    function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){
-      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+    // T · FULL · me · CAP · ROLE · $ · esc · q · msg · may · identity · loadRole · ensureTable ·
+    // invalidate · lookups · audit · attachments · actor line · calendar  →  ../shared/kit.js
+    // kept here: the finance display voice ('—' for missing numbers/dates)
     function fmt(n){ return n==null||isNaN(n)?'—':new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(n); }
     function fmtq(n){ if(n==null||isNaN(n)) return '—';
       return new Intl.NumberFormat('en-US',{maximumFractionDigits:3}).format(Math.round(n*1000)/1000); }
@@ -189,134 +184,8 @@ input[type=number]{-moz-appearance:textfield}
       var d=new Date(s+'T00:00:00');
       return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}); }
     function todayEpoch(){ var d=new Date(); d.setHours(0,0,0,0); return Math.floor(d.getTime()/1000); }
-    function q(v){ return (v==null||isNaN(v))?0:Number(v); }
-    function refIds(cell){
-      if(cell==null) return [];
-      if(typeof cell==='object' && !Array.isArray(cell) && cell.rowIds) return cell.rowIds.filter(function(x){ return typeof x==='number'; });
-      if(Array.isArray(cell)){ var out=[]; for(var i=0;i<cell.length;i++){ var v=cell[i];
-        if(typeof v==='number') out.push(v); else if(Array.isArray(v)) for(var j=0;j<v.length;j++) if(typeof v[j]==='number') out.push(v[j]); }
-        return out; }
-      if(typeof cell==='number') return [cell];
-      return [];
-    }
-    function msg(text, kind){
-      var el=$('msg'); if(!el) return;
-      if(!text){ el.style.display='none'; el.innerHTML=''; return; }
-      var bg = kind==='err' ? '#fef2f2' : (kind==='ok' ? '#ecfdf5' : '#f0f9ff');
-      var bd = kind==='err' ? '#fecaca' : (kind==='ok' ? '#a7f3d0' : '#bae6fd');
-      var fg = kind==='err' ? '#991b1b' : (kind==='ok' ? '#047857' : '#075985');
-      el.style.display='block';
-      el.innerHTML='<div style="background:'+bg+';border:1px solid '+bd+';color:'+fg+';border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;display:flex;justify-content:space-between;gap:10px">'+
-        '<span>'+esc(text)+'</span><button id="msgClose" style="font-weight:800;opacity:.6">✕</button></div>';
-      var cb=$('msgClose'); if(cb) cb.onclick=function(){ el.style.display='none'; el.innerHTML=''; };
-    }
-
     // ---- role ----
-    function may(cap){ return !!CAP[cap]; }
-    function b64url(s){ s=s.replace(/-/g,'+').replace(/_/g,'/'); var b=atob(s),o='';
-      for(var i=0;i<b.length;i++) o+='%'+('00'+b.charCodeAt(i).toString(16)).slice(-2); return decodeURIComponent(o); }
-    async function identity(){
-      try{
-        var i=await grist.docApi.getAccessToken({readOnly:true});
-        var p=JSON.parse(b64url(i.token.split('.')[1]));
-        me.userId = p.userId!=null ? Number(p.userId) : null;
-        me.docId  = p.docId||null;
-        me.email  = p.email||null;
-      }catch(e){ me.userId=null; }
-    }
-    async function loadRole(){
-      var keys=['see_ven_cost','see_cus_price','see_margin','see_cargo_price','can_edit_sales','can_edit_purchase',
-                'can_edit_cargo','can_edit_finance','can_edit_warehouse','can_post','can_approve',
-                'see_cargo_cus_price','see_cargo_ven_cost','can_edit_cargo_sales','can_edit_cargo_purchase',
-                'can_edit_cargo_packing','can_post_cargo'];
-      keys.forEach(function(k){ CAP[k]=false; }); ROLE='';
-      try{
-        var rm=T['ROLES'], mm=T['TEAM_MEMBERS'], rel=T['TEAM_ROLE_MEMBERS'];
-        var midx=-1;
-        for(var i=0;i<mm.id.length;i++){ if(me.userId && mm.User_Id[i]===me.userId){ midx=i; break; } }
-        if(midx<0 || !mm.Active || !mm.Active[midx]){ ROLE='VIEWER'; return; }
-        var memberId=mm.id[midx], roles={};
-        for(var j=0;j<rel.id.length;j++) if(rel.Member[j]===memberId && (!rel.Active || rel.Active[j]===1)) roles[rel.Role[j]]=1;
-        var names=[];
-        for(var k2=0;k2<rm.id.length;k2++){
-          if(!roles[rm.id[k2]]) continue;
-          names.push(rm.Role[k2]||'');
-          for(var c=0;c<keys.length;c++){ if(rm[keys[c]] && rm[keys[c]][k2]===1) CAP[keys[c]]=true; }
-        }
-        ROLE = names.join(', ') || 'VIEWER';
-      }catch(e){ ROLE='VIEWER'; }
-    }
-
-    // ---- data ----
-    var FULL={};
-    async function ensureTable(tid){
-      if(FULL[tid]) return FULL[tid];
-      try{
-        var cols=await grist.docApi.fetchTable(tid);
-        if(cols && cols.id){ for(var k in cols) if(!cols[k]) cols[k]=[]; FULL[tid]=cols; T[tid]=cols; return cols; }
-      }catch(e){ /* fall through to an empty cache */ }
-      FULL[tid]={ id:[] }; T[tid]=FULL[tid];
-      return FULL[tid];
-    }
-    function invalidate(tid){ delete FULL[tid]; }
-
-    function custName(id){ var c=T['CUSTOMERS']; if(!c) return ''; var i=c.id.indexOf(id); return i<0?'':(c.Full_Name[i]||('#'+id)); }
-    function bankName(id){ var b=T['BANK_ACCOUNTS']; if(!b||id==null) return '';
-      var i=b.id.indexOf(id); if(i<0) return '';
-      if(b.Display && b.Display[i]) return b.Display[i];
-      return (b.Bank_Code&&b.Bank_Code[i]?b.Bank_Code[i]+' ':'')+(b.Bank_Acc_Name&&b.Bank_Acc_Name[i]?b.Bank_Acc_Name[i]:('#'+id)); }
-    function curSymById(id){ var c=T['CURRENCIES']; if(!c||id==null) return ''; var i=c.id.indexOf(id); return i<0?'':(c.Symbol?c.Symbol[i]:''); }
-    function curNameById(id){ var c=T['CURRENCIES']; if(!c||id==null) return ''; var i=c.id.indexOf(id); return i<0?'':(c.Name?c.Name[i]:''); }
-    function curRefByName(name){ var c=T['CURRENCIES']; if(!c||!name) return null;
-      for(var i=0;i<c.id.length;i++) if(String(c.Name[i]).toUpperCase()===String(name).toUpperCase()) return c.id[i];
-      return null; }
-    function vendorName(id){ var v=T['VENDORS']; if(!v||id==null) return ''; var i=v.id.indexOf(id);
-      return i<0?'':(v.Vendor_Name[i]||v.Vendor_Name_zh[i]||('#'+id)); }
-    function cargoName(id){ var c=T['CARGOS']; if(!c||id==null) return ''; var i=c.id.indexOf(id);
-      return i<0?'':(c.Name[i]||c.Name_zh[i]||('#'+id)); }
-
-
-    // ---- who did what (derived from AUDIT_LOG via *Created/Posted/Canceled_By) ----
-    function actorTxt(tbl,row){
-      if(!tbl || row==null || row<0) return '';
-      var parts=[];
-      if(tbl.Created_By && tbl.Created_By[row])  parts.push('created '+tbl.Created_By[row]+(tbl.Created_At&&tbl.Created_At[row]?' '+fmtDate(tbl.Created_At[row]):''));
-      if(tbl.Posted_By && tbl.Posted_By[row])    parts.push('posted '+tbl.Posted_By[row]+(tbl.Posted_At&&tbl.Posted_At[row]?' '+fmtDate(tbl.Posted_At[row]):''));
-      if(tbl.Canceled_By && tbl.Canceled_By[row]) parts.push('canceled '+tbl.Canceled_By[row]);
-      return parts.join('  ·  ');
-    }
-    function actorHtml(tbl,row){
-      var t=actorTxt(tbl,row);
-      return t ? '<div class="text-[9px] mt-0.5 truncate" style="color:#94a3b8">'+esc(t)+'</div>' : '';
-    }
-
-    async function audit(table, rowId, label, action, detail){
-      try{
-        await grist.docApi.applyUserActions([['AddRecord','AUDIT_LOG',null,{
-          Table:table, Row_Id:rowId, Label:String(label||''), Action:action,
-          Detail:String(detail||''), User_Email:me.email||'', At:Math.floor(Date.now()/1000)
-        }]]);
-      }catch(e){}
-    }
-
     // ================== RECEIPTS (attachments) ==================
-    var ATKN=null;
-    function cellAttIds(cell){
-      if(cell==null) return [];
-      if(typeof cell==='object' && cell.rowIds){ var a=[]; for(var i=0;i<cell.rowIds.length;i++) a.push(cell.rowIds[i]); return a; }
-      if(Array.isArray(cell)){ var ids=[];
-        for(var i2=0;i2<cell.length;i2++){ var v=cell[i2];
-          if(typeof v==='number') ids.push(v);
-          else if(Array.isArray(v)){ for(var j=0;j<v.length;j++) if(typeof v[j]==='number') ids.push(v[j]); } }
-        return ids.filter(function(x,k,arr){ return arr.indexOf(x)===k; }); }
-      if(typeof cell==='object' && cell.display){ var o=[]; for(var i3=0;i3<cell.display.length;i3++) if(typeof cell.display[i3]==='number') o.push(cell.display[i3]); return o; }
-      return [];
-    }
-    function attToken(){ if(ATKN) return Promise.resolve(ATKN);
-      return grist.docApi.getAccessToken({readOnly:true}).then(function(t){ ATKN=t; return t; }); }
-    function attUrl(kn, aid, inline){ return kn.baseUrl+'/attachments/'+aid+'/download?auth='+encodeURIComponent(kn.token)+(inline?'&inline=1':''); }
-    function isImgExt(e){ return /^(png|jpe?g|gif|webp|bmp|svg|avif)$/i.test(String(e||'').replace(/^\./,'')); }
-
     var PDFJS_P=null;
     function pdfjs(){
       if(PDFJS_P) return PDFJS_P;
@@ -332,20 +201,6 @@ input[type=number]{-moz-appearance:textfield}
         document.head.appendChild(sc);
       });
       return PDFJS_P;
-    }
-
-    async function findUploaded(ageMs, name){
-      ageMs=ageMs||60000;
-      var t=await grist.docApi.fetchTable('_grist_Attachments');
-      var ids=t.id||[], up=t.timeUploaded||[], nm=t.fileName||[], best=-1, bestNamed=-1, now=Date.now();
-      for(var i=0;i<ids.length;i++){
-        if(typeof up[i]==='number' && (now-up[i])<ageMs){
-          if(best<0 || ids[i]>ids[best]) best=i;
-          if(name && nm[i]===name && (bestNamed<0 || ids[i]>ids[bestNamed])) bestNamed=i;
-        }
-      }
-      var pick=bestNamed>=0?bestNamed:(best>=0?best:-1);
-      return pick<0?null:ids[pick];
     }
 
     function attMeta0(){ return ensureTable('_grist_Attachments'); }
@@ -498,7 +353,7 @@ input[type=number]{-moz-appearance:textfield}
         try{
           await grist.docApi.applyUserActions([['UpdateRecord', tblName, rowId, { Receipt_List:['L'].concat(ids.concat(added)) }]]);
           await audit(tblName, rowId, '', 'Receipt uploaded', added.length+' file(s)');
-          invalidate(tblName); invalidate('_grist_Attachments'); ATKN=null;
+          invalidate(tblName); invalidate('_grist_Attachments'); attReset();
           msg('receipt attached ✓','ok');
         }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
         await reload();
@@ -626,7 +481,7 @@ input[type=number]{-moz-appearance:textfield}
         '<div class="flex items-center gap-2">'+
           (canFin&&!isEdit?'<button id="payEdit" class="text-xs font-bold bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-50 rounded-lg px-3 py-1">✎ Edit</button>':'')+
           (canFin&&!isEdit&&st==='Draft'?'<button id="payPost" class="text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg px-3 py-1">✔ Post</button>':'')+
-          (canFin&&isEdit&&st!=='Canceled'?'<button id="payCancel" class="text-xs font-bold bg-white border border-amber-300 text-amber-800 hover:bg-amber-50 rounded-lg px-3 py-1">⊘ Cancel</button>':'')+
+          (canFin&&isEdit&&st!=='Canceled'?'<button id="payCancel" class="text-xs font-bold bg-white border border-amber-300 text-amber-800 hover:bg-amber-50 rounded-lg px-3 py-1">⊘ Cancel doc</button>':'')+
         '</div></div>';
 
       var fc='mt-0.5 w-full min-w-0 border border-emerald-200 rounded-md px-1.5 py-[3px] text-[12px] bg-white text-gray-900';
@@ -645,10 +500,10 @@ input[type=number]{-moz-appearance:textfield}
 
       h+='<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px 14px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:10px 12px">'+
         payField('Customer', esc(custName(f.Customer?f.Customer[i]:null)), custSel('pfCust', f.Customer?f.Customer[i]:null), 2)+
-        payField('Payment date', esc(fmtDate(f.Payment_Date?f.Payment_Date[i]:null)), '<input id="pfDate" type="date" value="'+dateStr(f.Payment_Date?f.Payment_Date[i]:null)+'" class="'+fc+'">')+
+        payField('Payment date', esc(fmtDate(f.Payment_Date?f.Payment_Date[i]:null)), dateField('pfDate', f.Payment_Date?f.Payment_Date[i]:null, '', 'w-full'))+
         payField('Amount (IDR)', 'Rp '+fmtM(amt,'Rp'), '<input id="pfAmt" type="number" step="any" value="'+q(amt)+'" class="'+fc+' text-right tabular-nums">')+
         payField('Bank receiver', esc(bankName(f.Bank_Receiver?f.Bank_Receiver[i]:null)||'—'), bankSel('pfBank', f.Bank_Receiver?f.Bank_Receiver[i]:null), 2)+
-        payField('Reconciliation date', esc(fmtDate(f.Reconciliation_Date?f.Reconciliation_Date[i]:null)), '<input id="pfRecon" type="date" value="'+dateStr(f.Reconciliation_Date?f.Reconciliation_Date[i]:null)+'" class="'+fc+'">')+
+        payField('Reconciliation date', esc(fmtDate(f.Reconciliation_Date?f.Reconciliation_Date[i]:null)), dateField('pfRecon', f.Reconciliation_Date?f.Reconciliation_Date[i]:null, '', 'w-full'))+
         payField('Status', payStatusChip(st), '<span class="text-[11px] font-bold" style="color:#047857">'+(st||'—')+' (use Post / Cancel)</span>')+
       '</div>';
 
@@ -757,11 +612,14 @@ input[type=number]{-moz-appearance:textfield}
         h+='<div class="text-[11px] text-emerald-400 py-2">Nothing allocated yet'+(rem>0?' · Rp '+fmtM(rem,'Rp')+' still unallocated':'')+'</div>';
       }
 
-      if(f.Val_Error && f.Val_Error[i]){
-        h+='<div class="rounded-lg px-2 py-1.5 mt-2 text-[11px] font-bold" style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b">⚠ validation: canceled with allocations, or over-allocated, or amount missing</div>';
+      var payProbs = payProblems(f, i);
+      if(payProbs.length){
+        h+='<div class="rounded-lg px-2 py-1.5 mt-2 text-[11px] font-bold" style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b">'+
+           '⚠ '+esc(payProbs.join(' · '))+' — fix before posting</div>';
       }
 
       box.innerHTML=h;
+      wireDatePickers();
       mountReceipts('rcptBox','CUSTOMER_PAYMENTS',id,isEdit,canFin,async function(){
         invalidate('CUSTOMER_PAYMENTS'); await loadPayments(); renderPayDetail(id);
       });
@@ -773,6 +631,8 @@ input[type=number]{-moz-appearance:textfield}
       if($('pfSave')) $('pfSave').onclick=function(){ savePayment(id); };
       if($('payPost')) $('payPost').onclick=function(){
         (async function(){
+          var probs=payProblems(f,i);
+          if(probs.length){ msg('cannot post — '+probs.join('; '),'err'); return; }
           try{ await grist.docApi.applyUserActions([['UpdateRecord','CUSTOMER_PAYMENTS',id,{Status:'Posted'}]]);
             await audit('CUSTOMER_PAYMENTS',id,f.Payment_ID?f.Payment_ID[i]:('#'+id),'Posted','payment posted');
             msg('payment posted','ok'); }
@@ -845,19 +705,79 @@ input[type=number]{-moz-appearance:textfield}
           })();
         };
       });
+      mountTimeline('payDetail', 'CUSTOMER_PAYMENTS', id, 'Payment history');
+    }
+
+    /* why a payment/payout is flagged (mirrors Grist's Val_Error, but names the cause) */
+    function payProblems(t, i){
+      var out=[], st=t.Status?t.Status[i]:'';
+      if(!q(t.Payment_Amt_IDR?t.Payment_Amt_IDR[i]:0)) out.push('amount is missing');
+      if(q(t.Remaining_Amt?t.Remaining_Amt[i]:0) < 0) out.push('over-allocated (allocations exceed the amount)');
+      if(st==='Canceled' && q(t.Distributed_Amt?t.Distributed_Amt[i]:0) > 0) out.push('canceled but still allocated');
+      return out;
+    }
+    function pofProblems(t, i){
+      var out=[], st=t.Status?t.Status[i]:'';
+      if(!q(t.Payout_Amt?t.Payout_Amt[i]:0)) out.push('amount is missing');
+      if(q(t.Remaining_Amt?t.Remaining_Amt[i]:0) < 0) out.push('over-allocated (allocations exceed the amount)');
+      if(st==='Canceled' && q(t.Distributed_Amt?t.Distributed_Amt[i]:0) > 0) out.push('canceled but still allocated');
+      return out;
+    }
+
+    /* what changed, for the audit summary (only non-empty changes are kept) */
+    function invoiceFinanceDiff(tbl, id, flds){
+      var t=T[tbl], i=t?t.id.indexOf(id):-1;
+      if(i<0) return '';
+      var pairs=[];
+      if('Due_Date' in flds) pairs.push(['due', t.Due_Date&&t.Due_Date[i]?fmtDate(t.Due_Date[i]):'',
+        flds.Due_Date?fmtDate(flds.Due_Date):'']);
+      ['CNY_Rate','USD_Rate'].forEach(function(k){
+        if(k in flds) pairs.push([k.replace('_Rate','').toLowerCase()+' rate',
+          String(q(t[k]?t[k][i]:0)), String(q(flds[k]))]);
+      });
+      return diffText(pairs);
+    }
+    function paymentDiff(id, f){
+      var t=T['CUSTOMER_PAYMENTS'], i=t?t.id.indexOf(id):-1;
+      if(i<0) return '';
+      return diffText([
+        ['customer', custName(t.Customer?t.Customer[i]:null), custName(f.Customer)],
+        ['date', t.Payment_Date&&t.Payment_Date[i]?fmtDate(t.Payment_Date[i]):'', f.Payment_Date?fmtDate(f.Payment_Date):''],
+        ['amount', 'Rp '+fmtM(q(t.Payment_Amt_IDR?t.Payment_Amt_IDR[i]:0),'Rp'), 'Rp '+fmtM(q(f.Payment_Amt_IDR),'Rp')],
+        ['bank', bankName(t.Bank_Receiver?t.Bank_Receiver[i]:null), bankName(f.Bank_Receiver)],
+        ['recon', t.Reconciliation_Date&&t.Reconciliation_Date[i]?fmtDate(t.Reconciliation_Date[i]):'', f.Reconciliation_Date?fmtDate(f.Reconciliation_Date):'']
+      ]);
+    }
+    function payoutDiff(kind, id, f){
+      var t = kind==='V' ? T['VENDOR_PAYOUTS'] : T['CARGO_PAYOUTS'];
+      var i=t?t.id.indexOf(id):-1;
+      if(i<0) return '';
+      var oldSym=curSymById(t.Payout_Currency?t.Payout_Currency[i]:null), newSym=curSymById(f.Payout_Currency);
+      return diffText([
+        ['date', t.Payout_Date&&t.Payout_Date[i]?fmtDate(t.Payout_Date[i]):'', f.Payout_Date?fmtDate(f.Payout_Date):''],
+        ['amount', oldSym+' '+fmtM(q(t.Payout_Amt?t.Payout_Amt[i]:0),oldSym), (newSym||'')+' '+fmtM(q(f.Payout_Amt),newSym)],
+        ['currency', curNameById(t.Payout_Currency?t.Payout_Currency[i]:null), curNameById(f.Payout_Currency)],
+        ['bank', bankName(t.Payout_Bank?t.Payout_Bank[i]:null), bankName(f.Payout_Bank)],
+        ['recon', t.Reconciliation_Date&&t.Reconciliation_Date[i]?fmtDate(t.Reconciliation_Date[i]):'', f.Reconciliation_Date?fmtDate(f.Reconciliation_Date):'']
+      ]);
     }
 
     async function savePayment(id){
       var f={};
       if($('pfCust')) f.Customer = $('pfCust').value?Number($('pfCust').value):null;
-      if($('pfDate') && $('pfDate').value) f.Payment_Date = Math.floor(new Date($('pfDate').value+'T00:00:00').getTime()/1000);
+      if($('pfDate')){ var pd=parseYmd($('pfDate').value);
+        if(pd===undefined){ msg('payment date must be YYYY-MM-DD','err'); return; }
+        if(pd!==null) f.Payment_Date=pd; }
       if($('pfAmt')) f.Payment_Amt_IDR = $('pfAmt').value===''?0:Number($('pfAmt').value);
       if($('pfBank')) f.Bank_Receiver = $('pfBank').value?Number($('pfBank').value):null;
-      if($('pfRecon') && $('pfRecon').value) f.Reconciliation_Date = Math.floor(new Date($('pfRecon').value+'T00:00:00').getTime()/1000);
+      if($('pfRecon')){ var pr=parseYmd($('pfRecon').value);
+        if(pr===undefined){ msg('reconciliation date must be YYYY-MM-DD','err'); return; }
+        if(pr!==null) f.Reconciliation_Date=pr; }
+      if(!(f.Payment_Amt_IDR > 0)){ msg('payment amount is required (greater than 0)','err'); return; }
       msg('saving payment…');
       try{
         await grist.docApi.applyUserActions([['UpdateRecord','CUSTOMER_PAYMENTS',id,f]]);
-        await audit('CUSTOMER_PAYMENTS',id,'','Edited','payment updated');
+        await audit('CUSTOMER_PAYMENTS',id,'','Edited', paymentDiff(id,f) || 'payment updated');
         EDIT.pay=false; msg('payment saved','ok');
       }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
       invalidate('CUSTOMER_PAYMENTS'); await loadPayments(); renderPayDetail(id);
@@ -1017,7 +937,6 @@ input[type=number]{-moz-appearance:textfield}
         '<div class="flex items-center gap-2">'+
 
           (may('can_edit_finance')&&st==='Draft'?'<button id="arDelete" class="text-xs font-bold bg-white border border-red-300 text-red-700 hover:bg-red-50 rounded-lg px-3 py-1">🗑 Delete draft</button>':'')+
-          (may('can_edit_finance')&&st!=='Canceled'?'<button id="arCancel" class="text-xs font-bold bg-white border border-amber-300 text-amber-800 hover:bg-amber-50 rounded-lg px-3 py-1">⊘ Cancel doc</button>':'')+
         '</div></div>';
 
       h+='<div class="mb-2" style="min-height:14px">'+ (function(){
@@ -1106,25 +1025,7 @@ input[type=number]{-moz-appearance:textfield}
           await loadAR();
         })();
       };
-      if($('arCancel')) $('arCancel').onclick=function(){
-        (async function(){
-          if(paid>0.004 || allocations.length){
-            msg('cannot cancel - Rp '+fmtM(paid,'Rp')+' is allocated to this document. Remove the allocation(s) first, then cancel.','err');
-            return;
-          }
-          var reason=prompt('Cancel '+label+' ?\n\nReason (required):','');
-          if(reason==null) return;
-          if(!reason.trim()){ msg('a cancel reason is required','err'); return; }
-          try{
-            await grist.docApi.applyUserActions([['UpdateRecord', kind==='INV'?'INVOICES':'CARGO_INVOICES', id,
-              { Status:'Canceled', Cancel_Reason:reason.trim() }]]);
-            await audit(kind==='INV'?'INVOICES':'CARGO_INVOICES', id, label, 'Canceled', reason.trim());
-            msg(label+' canceled','ok');
-          }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
-          invalidate(kind==='INV'?'INVOICES':'CARGO_INVOICES');
-          await loadAR(); renderARDetail(kind,id);
-        })();
-      };
+      mountTimeline('arDetail', (kind==='INV'?'INVOICES':'CARGO_INVOICES'), id, 'Document history');
     }
 
 
@@ -1274,7 +1175,6 @@ input[type=number]{-moz-appearance:textfield}
         '<div class="flex items-center gap-2">'+
 
           (may('can_edit_finance')&&st==='Draft'?'<button id="apDelete" class="text-xs font-bold bg-white border border-red-300 text-red-700 hover:bg-red-50 rounded-lg px-3 py-1">🗑 Delete draft</button>':'')+
-          (may('can_edit_finance')&&st!=='Canceled'?'<button id="apCancel" class="text-xs font-bold bg-white border border-amber-300 text-amber-800 hover:bg-amber-50 rounded-lg px-3 py-1">\u2298 Cancel doc</button>':'')+
         '</div></div>';
 
       h+='<div class="grid gap-2" style="grid-template-columns:repeat(4,minmax(0,1fr))">'+
@@ -1349,25 +1249,7 @@ input[type=number]{-moz-appearance:textfield}
           await loadAP();
         })();
       };
-      if($('apCancel')) $('apCancel').onclick=function(){
-        (async function(){
-          if(paid>0.004 || allocs.length){
-            msg('cannot cancel - '+esc(sym)+' '+fmtM(paid,sym)+' is allocated to this document. Remove the allocation(s) first.','err');
-            return;
-          }
-          var reason=prompt('Cancel '+label+' ?\n\nReason (required):','');
-          if(reason==null) return;
-          if(!reason.trim()){ msg('a cancel reason is required','err'); return; }
-          try{
-            await grist.docApi.applyUserActions([['UpdateRecord', kind==='BILL'?'BILLS':'CARGO_BILLS', id,
-              { Status:'Canceled', Cancel_Reason:reason.trim() }]]);
-            await audit(kind==='BILL'?'BILLS':'CARGO_BILLS', id, label, 'Canceled', reason.trim());
-            msg(label+' canceled','ok');
-          }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
-          invalidate(kind==='BILL'?'BILLS':'CARGO_BILLS');
-          await loadAP(); renderAPDetail(kind,id);
-        })();
-      };
+      mountTimeline('apDetail', (kind==='BILL'?'BILLS':'CARGO_BILLS'), id, 'Document history');
     }
 
     // ================== PAYOUTS ==================
@@ -1474,7 +1356,7 @@ input[type=number]{-moz-appearance:textfield}
         '<div class="flex items-center gap-2">'+
           (canFin&&!isEdit?'<button id="poEdit" class="text-xs font-bold bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-50 rounded-lg px-3 py-1">\u270e Edit</button>':'')+
           (canFin&&!isEdit&&st==='Draft'?'<button id="poPost" class="text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg px-3 py-1">\u2714 Post</button>':'')+
-          (canFin&&isEdit&&st!=='Canceled'?'<button id="poCancel" class="text-xs font-bold bg-white border border-amber-300 text-amber-800 hover:bg-amber-50 rounded-lg px-3 py-1">\u2298 Cancel</button>':'')+
+          (canFin&&isEdit&&st!=='Canceled'?'<button id="poCancel" class="text-xs font-bold bg-white border border-amber-300 text-amber-800 hover:bg-amber-50 rounded-lg px-3 py-1">\u2298 Cancel doc</button>':'')+
         '</div></div>';
 
       var fc='mt-0.5 w-full min-w-0 border border-emerald-200 rounded-md px-1.5 py-[3px] text-[12px] bg-white text-gray-900';
@@ -1494,7 +1376,7 @@ input[type=number]{-moz-appearance:textfield}
         field(kind==='V'?'Vendor':'Cargo forwarder', esc(party||'\u2014'),
           '<select id="pofParty" class="'+fc+'">'+optList(kind==='V'?T['VENDORS']:T['CARGOS'], kind==='V'?vendorName:cargoName, kind==='V'?(tbl.Vendor?tbl.Vendor[r]:null):(tbl.Cargo?tbl.Cargo[r]:null))+'</select>', 2)+
         field('Payout date', esc(fmtDate(tbl.Payout_Date?tbl.Payout_Date[r]:null)),
-          '<input id="pofDate" type="date" value="'+dateStr(tbl.Payout_Date?tbl.Payout_Date[r]:null)+'" class="'+fc+'">')+
+          dateField('pofDate', tbl.Payout_Date?tbl.Payout_Date[r]:null, '', 'w-full'))+
         field('Currency', esc(curNameById(tbl.Payout_Currency?tbl.Payout_Currency[r]:null)||'\u2014'),
           '<select id="pofCur" class="'+fc+'">'+optList(T['CURRENCIES'], function(cid){ return curNameById(cid)+' '+curSymById(cid); }, tbl.Payout_Currency?tbl.Payout_Currency[r]:null)+'</select>')+
         field('Amount', esc(sym)+' '+fmtM(amt,sym),
@@ -1502,7 +1384,7 @@ input[type=number]{-moz-appearance:textfield}
         field('Bank', esc(bankName(tbl.Payout_Bank?tbl.Payout_Bank[r]:null)||'\u2014'),
           '<select id="pofBank" class="'+fc+'">'+optList(T['BANK_ACCOUNTS']||{id:[]}, bankName, tbl.Payout_Bank?tbl.Payout_Bank[r]:null)+'</select>')+
         field('Reconciliation date', esc(fmtDate(tbl.Reconciliation_Date?tbl.Reconciliation_Date[r]:null)),
-          '<input id="pofRecon" type="date" value="'+dateStr(tbl.Reconciliation_Date?tbl.Reconciliation_Date[r]:null)+'" class="'+fc+'">')+
+          dateField('pofRecon', tbl.Reconciliation_Date?tbl.Reconciliation_Date[r]:null, '', 'w-full'))+
         field('Status', payStatusChip(st), '<span class="text-[11px] font-bold" style="color:#047857">'+(st||'\u2014')+'</span>')+
       '</div>';
 
@@ -1599,6 +1481,7 @@ input[type=number]{-moz-appearance:textfield}
       }
 
       box.innerHTML=h;
+      wireDatePickers();
       mountReceipts('rcptBox', kind==='V'?'VENDOR_PAYOUTS':'CARGO_PAYOUTS', id, isEdit, canFin, async function(){
         invalidate(kind==='V'?'VENDOR_PAYOUTS':'CARGO_PAYOUTS'); await loadPayouts(); renderPoDetail(key);
       });
@@ -1610,6 +1493,8 @@ input[type=number]{-moz-appearance:textfield}
       if($('pofSave')) $('pofSave').onclick=function(){ savePayout(kind,id,key); };
       if($('poPost')) $('poPost').onclick=function(){
         (async function(){
+          var probs=pofProblems(tbl,r);
+          if(probs.length){ msg('cannot post — '+probs.join('; '),'err'); return; }
           try{ await grist.docApi.applyUserActions([['UpdateRecord', kind==='V'?'VENDOR_PAYOUTS':'CARGO_PAYOUTS', id, {Status:'Posted'}]]);
             await audit(kind==='V'?'VENDOR_PAYOUTS':'CARGO_PAYOUTS', id, label, 'Posted', 'payout posted');
             msg('payout posted','ok'); }
@@ -1679,20 +1564,26 @@ input[type=number]{-moz-appearance:textfield}
           })();
         };
       });
+      mountTimeline('poDetail', (poKindOf(key)==='V'?'VENDOR_PAYOUTS':'CARGO_PAYOUTS'), poIdOf(key), 'Payout history');
     }
 
     async function savePayout(kind, id, key){
       var f={};
       if($('pofParty')){ var pv=$('pofParty').value?Number($('pofParty').value):null; if(kind==='V') f.Vendor=pv; else f.Cargo=pv; }
-      if($('pofDate') && $('pofDate').value) f.Payout_Date=Math.floor(new Date($('pofDate').value+'T00:00:00').getTime()/1000);
+      if($('pofDate')){ var od=parseYmd($('pofDate').value);
+        if(od===undefined){ msg('payout date must be YYYY-MM-DD','err'); return; }
+        if(od!==null) f.Payout_Date=od; }
       if($('pofCur')) f.Payout_Currency=$('pofCur').value?Number($('pofCur').value):null;
       if($('pofAmt')) f.Payout_Amt=$('pofAmt').value===''?0:Number($('pofAmt').value);
       if($('pofBank')) f.Payout_Bank=$('pofBank').value?Number($('pofBank').value):null;
-      if($('pofRecon') && $('pofRecon').value) f.Reconciliation_Date=Math.floor(new Date($('pofRecon').value+'T00:00:00').getTime()/1000);
+      if($('pofRecon')){ var orc=parseYmd($('pofRecon').value);
+        if(orc===undefined){ msg('reconciliation date must be YYYY-MM-DD','err'); return; }
+        if(orc!==null) f.Reconciliation_Date=orc; }
+      if(!(f.Payout_Amt > 0)){ msg('payout amount is required (greater than 0)','err'); return; }
       msg('saving payout\u2026');
       try{
         await grist.docApi.applyUserActions([['UpdateRecord', kind==='V'?'VENDOR_PAYOUTS':'CARGO_PAYOUTS', id, f]]);
-        await audit(kind==='V'?'VENDOR_PAYOUTS':'CARGO_PAYOUTS', id, '', 'Edited', 'payout updated');
+        await audit(kind==='V'?'VENDOR_PAYOUTS':'CARGO_PAYOUTS', id, '', 'Edited', payoutDiff(kind,id,f) || 'payout updated');
         EDITPO.po=false; msg('payout saved','ok');
       }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
       invalidate(kind==='V'?'VENDOR_PAYOUTS':'CARGO_PAYOUTS'); await loadPayouts(); renderPoDetail(key);
@@ -2124,7 +2015,7 @@ input[type=number]{-moz-appearance:textfield}
         '</div>'+
         '<div class="flex items-center gap-2">'+
           ((type==='INV'||type==='CRGINV')&&may('can_edit_finance')&&st==='Draft'?'<button id="docPost" class="text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg px-3 py-1">✔ Post invoice</button>':'')+
-          (may('can_edit_finance')&&st!=='Canceled'?'<button id="docCancel" class="text-xs font-bold bg-white border border-amber-300 text-amber-800 hover:bg-amber-50 rounded-lg px-3 py-1">⊘ Cancel</button>':'')+
+          (may('can_edit_finance')&&st!=='Canceled'?'<button id="docCancel" class="text-xs font-bold bg-white border border-amber-300 text-amber-800 hover:bg-amber-50 rounded-lg px-3 py-1">⊘ Cancel doc</button>':'')+
         '</div></div>';
 
       h+='<div class="grid gap-2" style="grid-template-columns:repeat(4,minmax(0,1fr))">'+
@@ -2186,6 +2077,9 @@ input[type=number]{-moz-appearance:textfield}
       if($('docPost')) $('docPost').onclick=function(){
         (async function(){
           var tblName = (type==='CRGINV') ? 'CARGO_INVOICES' : 'INVOICES';
+          var docTbl = ({INV:'INVOICES', CRGINV:'CARGO_INVOICES', BILL:'BILLS', CRGBILL:'CARGO_BILLS'})[type];
+          var probs = valReasons(docTbl, T[docTbl], (T[docTbl]||{id:[]}).id.indexOf(id));
+          if(probs.length){ msg('cannot post — '+probs.join('; '),'err'); return; }
           // cargo invoices: every linked cargo order must share the invoice currency
           if(type==='CRGINV'){
             var jn=await ensureTable('CARGO_INVOICE_ORDERS');
@@ -2225,7 +2119,7 @@ input[type=number]{-moz-appearance:textfield}
           });
           try{
             await grist.docApi.applyUserActions([['UpdateRecord','CARGO_INVOICES',id,flds]]);
-            await audit('CARGO_INVOICES',id,label,'Edited','finance fields updated');
+            await audit('CARGO_INVOICES',id,label,'Edited', invoiceFinanceDiff('CARGO_INVOICES',id,flds) || 'finance fields updated');
             msg('finance fields saved','ok'); INV_EDIT=false;
           }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
           invalidate('CARGO_INVOICES'); await loadDocs(); renderDocDetail(type,id);
@@ -2309,7 +2203,7 @@ input[type=number]{-moz-appearance:textfield}
           // Include PO addon + variance-affects-fee toggles belong to Sales
           try{
             await grist.docApi.applyUserActions([['UpdateRecord','INVOICES',id,flds]]);
-            await audit('INVOICES',id,label,'Edited','finance fields updated');
+            await audit('INVOICES',id,label,'Edited', invoiceFinanceDiff('INVOICES',id,flds) || 'finance fields updated');
             msg('finance fields saved','ok'); INV_EDIT=false;
           }catch(e){ msg('DENIED: '+(e&&e.message||e),'err'); }
           invalidate('INVOICES'); await loadDocs(); renderDocDetail(type,id);
@@ -2409,6 +2303,7 @@ input[type=number]{-moz-appearance:textfield}
           await loadDocs(); renderDocDetail(type,id);
         })();
       };
+      mountTimeline('docDetail', ({INV:'INVOICES',CRGINV:'CARGO_INVOICES',BILL:'BILLS',CRGBILL:'CARGO_BILLS'})[type], id, 'Document history');
     }
 
     function setDocType(t){
@@ -2583,20 +2478,6 @@ input[type=number]{-moz-appearance:textfield}
       return h+'</div>';
     }
 
-    var MON3=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-    function toDateStr(sec){ var d=new Date(sec*1000);
-      return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
-    function isoFromText(txt){
-      if(!txt) return null;
-      var str=String(txt).trim(); if(!str) return null;
-      var m=str.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/);
-      if(!m) return NaN;
-      var y=+m[1], mo=+m[2], d=+m[3];
-      if(mo<1||mo>12||d<1||d>31) return NaN;
-      var dt=new Date(Date.UTC(y,mo-1,d));
-      if(dt.getUTCMonth()!==mo-1||dt.getUTCDate()!==d) return NaN;
-      return Math.floor(dt.getTime()/1000);
-    }
     function dateField(id, sec, dis, w){
       var iso = sec ? toDateStr(sec) : '';
       return '<span class="relative inline-flex items-center mt-0.5 w-full min-w-0">'+
@@ -2608,83 +2489,6 @@ input[type=number]{-moz-appearance:textfield}
     }
 
     // ---------------- simple popup calendar (works in every browser) ----------------
-    var CAL=null;
-    function closeCal(){ if(CAL){ try{ CAL.remove(); }catch(e){} CAL=null; document.removeEventListener('mousedown', calOut, true); } }
-    function calOut(e){ if(CAL && !CAL.contains(e.target)) closeCal(); }
-    function openCal(btn, target){
-      closeCal();
-      var cur = isoFromText(target.value);
-      if(cur===null || isNaN(cur)) cur = Math.floor(Date.now()/1000);
-      var selDate = new Date(cur*1000);
-      var viewY = selDate.getFullYear(), viewM = selDate.getMonth();
-      var box = document.createElement('div');
-      box.style.cssText = 'position:fixed;z-index:99999;background:#fff;border:1px solid #a7f3d0;border-radius:12px;'+
-        'box-shadow:0 12px 28px rgba(6,78,59,.20);padding:10px;width:238px;font-size:12px;font-family:inherit';
-      function pad(n){ return String(n).padStart(2,'0'); }
-      function render(){
-        var first = new Date(viewY, viewM, 1);
-        var startDow = (first.getDay()+6)%7;              // Monday first
-        var days = new Date(viewY, viewM+1, 0).getDate();
-        var nav='display:inline-flex;align-items:center;justify-content:center;height:22px;width:22px;border-radius:6px;'+
-                'border:1px solid #d1fae5;background:#f0fdf4;color:#047857;font-weight:800;cursor:pointer';
-        var h = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">'+
-          '<button type="button" data-nav="-1" style="'+nav+'">‹</button>'+
-          '<b style="color:#065f46;font-size:12px">'+MON3[viewM]+' '+viewY+'</b>'+
-          '<button type="button" data-nav="1" style="'+nav+'">›</button></div>'+
-          '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;color:#10b981;'+
-          'font-size:8.5px;font-weight:800;letter-spacing:.04em;margin-bottom:3px">'+
-          ['Mo','Tu','We','Th','Fr','Sa','Su'].map(function(x){return '<div>'+x+'</div>';}).join('')+'</div>'+
-          '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px">';
-        for(var i=0;i<startDow;i++) h += '<div></div>';
-        for(var day=1; day<=days; day++){
-          var isSel = (selDate.getFullYear()===viewY && selDate.getMonth()===viewM && selDate.getDate()===day);
-          h += '<button type="button" data-day="'+day+'" style="padding:4px 0;border:none;border-radius:6px;cursor:pointer;'+
-               'font-weight:700;font-size:11px;color:'+(isSel?'#fff':'#065f46')+';background:'+(isSel?'#059669':'transparent')+'">'+day+'</button>';
-        }
-        h += '</div><div style="display:flex;justify-content:space-between;gap:6px;margin-top:8px">'+
-          '<button type="button" data-today="1" style="flex:1;font-size:10px;font-weight:800;color:#047857;background:#f0fdf4;'+
-          'border:1px solid #d1fae5;border-radius:6px;padding:4px 0;cursor:pointer">Today</button>'+
-          '<button type="button" data-clear="1" style="flex:1;font-size:10px;font-weight:800;color:#64748b;background:#fff;'+
-          'border:1px solid #e2e8f0;border-radius:6px;padding:4px 0;cursor:pointer">Clear</button></div>';
-        box.innerHTML = h;
-        Array.prototype.forEach.call(box.querySelectorAll('[data-nav]'), function(b){
-          b.onclick=function(){ viewM += Number(b.getAttribute('data-nav')); if(viewM<0){viewM=11;viewY--;} if(viewM>11){viewM=0;viewY++;} render(); };
-        });
-        Array.prototype.forEach.call(box.querySelectorAll('[data-day]'), function(b){
-          b.onclick=function(){
-            var dd=Number(b.getAttribute('data-day'));
-            var dt=new Date(viewY, viewM, dd);
-            target.value = dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate());
-            target.dispatchEvent(new Event('change'));
-            closeCal();
-          };
-        });
-        var tb=box.querySelector('[data-today]');
-        if(tb) tb.onclick=function(){ var n=new Date(); target.value=n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate()); target.dispatchEvent(new Event('change')); closeCal(); };
-        var cb=box.querySelector('[data-clear]');
-        if(cb) cb.onclick=function(){ target.value=''; target.dispatchEvent(new Event('change')); closeCal(); };
-      }
-      render();
-      document.body.appendChild(box);
-      var r = btn.getBoundingClientRect();
-      var left = Math.min(r.left, (window.innerWidth||800) - 250);
-      var top  = r.bottom + 4;
-      box.style.left = Math.max(6,left) + 'px';
-      box.style.top  = top + 'px';
-      if(top + box.offsetHeight > (window.innerHeight||600) - 8){
-        box.style.top = Math.max(6, r.top - box.offsetHeight - 4) + 'px';
-      }
-      CAL = box;
-      setTimeout(function(){ document.addEventListener('mousedown', calOut, true); }, 0);
-    }
-    function wireDatePickers(){
-      Array.prototype.forEach.call(document.querySelectorAll('button[data-cal]'), function(b){
-        var target = document.getElementById(b.getAttribute('data-cal'));
-        if(!target) return;
-        b.onclick=function(ev){ ev.preventDefault(); if(target.disabled) return; openCal(b, target); };
-      });
-    }
-
     // ---- cargo invoice: finance-owned fields (rate / due) ----
     function crgMoneyBlock(tbl,r,id){
       var draft=((tbl.Status?tbl.Status[r]:'')==='Draft');

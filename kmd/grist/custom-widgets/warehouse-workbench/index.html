@@ -108,6 +108,8 @@ input[type=number]{-moz-appearance:textfield}
   </div>
 
   <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
+  <script src="../shared/kit.js?v=10"></script>
+  <link rel="stylesheet" href="../shared/kit.css?v=1">
   <script>
     // ================== shared kit ==================
     var T = {};
@@ -121,7 +123,6 @@ input[type=number]{-moz-appearance:textfield}
     var DIRTYP = {}, DIRTY2 = {}, DIRTYB = {};   // pending row edits (items / addons / bill addons)
     var ATKN = null;
 
-    function esc(v){ return v==null||v==='' ? '' : String(v); }
     function $(id){ return document.getElementById(id); }
     function num(v){ return v==null||isNaN(v)?'':Number(v); }
     function fmt(n){ return n==null||isNaN(n)?'—':new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(n); }
@@ -138,41 +139,7 @@ input[type=number]{-moz-appearance:textfield}
     async function load(tid){ T[tid] = await grist.docApi.fetchTable(tid); return T[tid]; }
     async function reloadOne(tid){ T[tid] = await grist.docApi.fetchTable(tid); }
 
-    function b64url(s){ s=s.replace(/-/g,'+').replace(/_/g,'/'); var b=atob(s),o='';
-      for(var i=0;i<b.length;i++)o+='%'+('00'+b.charCodeAt(i).toString(16)).slice(-2); return decodeURIComponent(o); }
-    async function identity(){
-      try { var i=await grist.docApi.getAccessToken({readOnly:true});
-        var p=JSON.parse(b64url(i.token.split('.')[1]));
-        me.userId=p.userId||null; me.docId=p.docId||null; }catch(e){ me.userId=null; }
-    }
-    async function loadRole(){
-      await Promise.all([load('ROLES'), load('TEAM_MEMBERS'), load('TEAM_ROLE_MEMBERS')]);
-      var rm=T['ROLES'], mm=T['TEAM_MEMBERS'], rel=T['TEAM_ROLE_MEMBERS'];
-      var keys=['see_ven_cost','see_cus_price','see_margin','see_cargo_price','can_edit_sales','can_edit_purchase','can_edit_cargo','can_edit_finance','can_edit_warehouse','can_post','can_approve'];
-      keys.forEach(function(k){ CAP[k]=false; }); ROLE='';
-      var midx=-1;
-      for(var i=0;i<mm.id.length;i++){ if(me.userId && mm.User_Id[i]===me.userId){ midx=i; break; } }
-      if(midx<0 || !mm.Active || !mm.Active[midx]){ ROLE='VIEWER'; return; }
-      var memberId = mm.id[midx];
-      var roles={};
-      for(var i=0;i<rel.id.length;i++) if(rel.Member[i]===memberId && rel.Active[i]===1) roles[rel.Role[i]]=1;
-      var names=[];
-      for(var i=0;i<rm.id.length;i++){
-        if(!roles[rm.id[i]]) continue;
-        names.push(rm.Role[i]||'');
-        keys.forEach(function(k){ if(rm[k][i]===1) CAP[k]=true; });
-      }
-      ROLE = names.join(', ') || 'VIEWER';
-    }
-    function may(k){ return CAP[k]===true; }
     function canEditWH(){ return may('can_edit_warehouse'); }
-
-    async function audit(objTable,objRef,objLabel,action,summary,prev,next){
-      try { await grist.docApi.applyUserActions([['AddRecord','AUDIT_LOG',null,{
-        User_Id:me.userId, User_Email:me.email||'', Role:ROLE, Object_Table:objTable,
-        Object_Ref:objRef, Object_Label:objLabel, Action:action, Summary:summary,
-        Prev_Value:prev||'', New_Value:next||'' }]]); }catch(e){}
-    }
 
     // names
     function vendorName(id){ var v=T['VENDORS']; if(!v) return ''; for(var i=0;i<v.id.length;i++) if(v.id[i]===id) return v.Vendor_Name[i]||v.Vendor_Name_zh[i]||('#'+id); return ''; }
@@ -212,17 +179,8 @@ input[type=number]{-moz-appearance:textfield}
     function cargoName(id){ var c=T['CARGOS']; if(!c||id==null) return ''; var i=c.id.indexOf(id); return i<0?'':(c.Name[i]||''); }
 
     // dates
-    var MON3=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
     function fmtDate(sec){ if(!sec) return ''; var d=new Date(sec*1000);
       return String(d.getDate()).padStart(2,'0')+'-'+MON3[d.getMonth()]+'-'+d.getFullYear(); }
-    function toDateStr(sec){ var d=new Date(sec*1000); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
-    function isoFromText(txt){
-      if(!txt) return null; var str=String(txt).trim(); if(!str) return null;
-      var m=str.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/); if(!m) return NaN;
-      var y=+m[1], mo=+m[2], d=+m[3]; if(mo<1||mo>12||d<1||d>31) return NaN;
-      var dt=new Date(Date.UTC(y,mo-1,d)); if(dt.getUTCMonth()!==mo-1||dt.getUTCDate()!==d) return NaN;
-      return Math.floor(dt.getTime()/1000);
-    }
     function dateField(id, sec, dis, w){
       var iso = sec ? toDateStr(sec) : '';
       return '<span class="relative inline-flex items-center mt-0.5 w-full min-w-0">'+
@@ -232,97 +190,6 @@ input[type=number]{-moz-appearance:textfield}
           'class="absolute right-0 top-0 h-full w-6 rounded-r-md text-[11px] leading-none text-emerald-600 hover:bg-emerald-50 cursor-pointer">\u{1F4C5}</button>'+
       '</span>';
     }
-    var CAL=null;
-    function closeCal(){ if(CAL){ try{ CAL.remove(); }catch(e){} CAL=null; document.removeEventListener('mousedown', calOut, true); } }
-    function calOut(e){ if(CAL && !CAL.contains(e.target)) closeCal(); }
-    function openCal(btn, target){
-      closeCal();
-      var cur = isoFromText(target.value); if(cur===null || isNaN(cur)) cur = Math.floor(Date.now()/1000);
-      var selDate = new Date(cur*1000), viewY=selDate.getFullYear(), viewM=selDate.getMonth();
-      var box=document.createElement('div');
-      box.style.cssText='position:fixed;z-index:99999;background:#fff;border:1px solid #a7f3d0;border-radius:12px;'+
-        'box-shadow:0 12px 28px rgba(6,78,59,.20);padding:10px;width:238px;font-size:12px;font-family:inherit';
-      function pad(n){ return String(n).padStart(2,'0'); }
-      function render(){
-        var first=new Date(viewY,viewM,1), startDow=(first.getDay()+6)%7, days=new Date(viewY,viewM+1,0).getDate();
-        var nav='display:inline-flex;align-items:center;justify-content:center;height:22px;width:22px;border-radius:6px;'+
-                'border:1px solid #d1fae5;background:#f0fdf4;color:#047857;font-weight:800;cursor:pointer';
-        var h='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">'+
-          '<button type="button" data-nav="-1" style="'+nav+'">\u2039</button>'+
-          '<b style="color:#065f46;font-size:12px">'+MON3[viewM]+' '+viewY+'</b>'+
-          '<button type="button" data-nav="1" style="'+nav+'">\u203A</button></div>'+
-          '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;color:#10b981;'+
-          'font-size:8.5px;font-weight:800;margin-bottom:3px">'+
-          ['Mo','Tu','We','Th','Fr','Sa','Su'].map(function(x){return '<div>'+x+'</div>';}).join('')+'</div>'+
-          '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px">';
-        for(var i=0;i<startDow;i++) h+='<div></div>';
-        for(var day=1;day<=days;day++){
-          var isSel=(selDate.getFullYear()===viewY && selDate.getMonth()===viewM && selDate.getDate()===day);
-          h+='<button type="button" data-day="'+day+'" style="padding:4px 0;border:none;border-radius:6px;cursor:pointer;'+
-             'font-weight:700;font-size:11px;color:'+(isSel?'#fff':'#065f46')+';background:'+(isSel?'#059669':'transparent')+'">'+day+'</button>';
-        }
-        h+='</div><div style="display:flex;justify-content:space-between;gap:6px;margin-top:8px">'+
-          '<button type="button" data-today="1" style="flex:1;font-size:10px;font-weight:800;color:#047857;background:#f0fdf4;'+
-          'border:1px solid #d1fae5;border-radius:6px;padding:4px 0;cursor:pointer">Today</button>'+
-          '<button type="button" data-clear="1" style="flex:1;font-size:10px;font-weight:800;color:#64748b;background:#fff;'+
-          'border:1px solid #e2e8f0;border-radius:6px;padding:4px 0;cursor:pointer">Clear</button></div>';
-        box.innerHTML=h;
-        Array.prototype.forEach.call(box.querySelectorAll('[data-nav]'), function(b){
-          b.onclick=function(){ viewM+=Number(b.getAttribute('data-nav')); if(viewM<0){viewM=11;viewY--;} if(viewM>11){viewM=0;viewY++;} render(); };
-        });
-        Array.prototype.forEach.call(box.querySelectorAll('[data-day]'), function(b){
-          b.onclick=function(){ var dd=Number(b.getAttribute('data-day')); var dt=new Date(viewY,viewM,dd);
-            target.value=dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate());
-            target.dispatchEvent(new Event('change')); closeCal(); };
-        });
-        var tb=box.querySelector('[data-today]');
-        if(tb) tb.onclick=function(){ var n=new Date(); target.value=n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate()); target.dispatchEvent(new Event('change')); closeCal(); };
-        var cb=box.querySelector('[data-clear]');
-        if(cb) cb.onclick=function(){ target.value=''; target.dispatchEvent(new Event('change')); closeCal(); };
-      }
-      render();
-      document.body.appendChild(box);
-      var r=btn.getBoundingClientRect();
-      box.style.left=Math.max(6, Math.min(r.left,(window.innerWidth||800)-250))+'px';
-      var top=r.bottom+4;
-      if(top+box.offsetHeight>(window.innerHeight||600)-8) top=Math.max(6,r.top-box.offsetHeight-4);
-      box.style.top=top+'px';
-      CAL=box;
-      setTimeout(function(){ document.addEventListener('mousedown', calOut, true); },0);
-    }
-    function wireDatePickers(){
-      Array.prototype.forEach.call(document.querySelectorAll('button[data-cal]'), function(b){
-        var target=document.getElementById(b.getAttribute('data-cal'));
-        if(!target) return;
-        b.onclick=function(ev){ ev.preventDefault(); if(target.disabled) return; openCal(b,target); };
-      });
-    }
-
-    // message banner
-    function msg(t, kind){
-      var el=$('msg'); if(!el) return;
-      if(t==null||t===''){ el.style.display='none'; el.innerHTML=''; return; }
-      if(!kind){
-        if(/DENIED|ERR|fail|refused|blocked|duplicate|cannot|no rights|only one/i.test(t)) kind='err';
-        else if(/\u2713|saved|deleted|attached|created|removed|added|posted/i.test(t)) kind='ok';
-        else kind='warn';
-      }
-      var st={ok:{bg:'#d1fae5',bd:'#059669',fg:'#065f46',ic:'\u2714'},
-              warn:{bg:'#fef3c7',bd:'#d97706',fg:'#92400e',ic:'\u26a0'},
-              err:{bg:'#fee2e2',bd:'#dc2626',fg:'#991b1b',ic:'\u2716'}}[kind]||
-             {bg:'#f1f5f9',bd:'#94a3b8',fg:'#334155',ic:'\u2139'};
-      el.style.display='flex'; el.style.alignItems='flex-start'; el.style.gap='8px';
-      el.style.background=st.bg; el.style.border='1px solid '+st.bd; el.style.borderLeft='4px solid '+st.bd;
-      el.style.color=st.fg; el.style.padding='6px 8px 6px 10px'; el.style.borderRadius='8px';
-      el.style.fontSize='12px'; el.style.fontWeight='800';
-      el.innerHTML='<span style="flex:0 0 auto">'+st.ic+'</span>'+
-        '<span style="flex:1 1 auto;line-height:1.35">'+esc(t)+'</span>'+
-        '<button type="button" id="msgClose" title="Close" style="flex:0 0 auto;border:none;background:transparent;color:'+st.fg+
-        ';opacity:.6;font-size:15px;line-height:1;cursor:pointer;padding:0 2px">\u00d7</button>';
-      var cb=document.getElementById('msgClose');
-      if(cb) cb.onclick=function(){ el.style.display='none'; el.innerHTML=''; };
-    }
-
     // attachments
     function cellAttIds(cell){
       if(cell==null) return [];
@@ -976,6 +843,7 @@ input[type=number]{-moz-appearance:textfield}
         });
       }
       await renderColly(id);
+      mountTimeline('detail', 'PACKINGS', id, 'Packing history');
     }
 
     async function savePacking(id){

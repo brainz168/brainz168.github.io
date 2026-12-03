@@ -5,25 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reports Workbench</title>
 <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
+<script src="../shared/kit.js?v=10"></script>
+<link rel="stylesheet" href="../shared/kit.css?v=1">
 <script src="https://cdn.tailwindcss.com"></script>
 <style>
   body{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f8fafc;color:#0f172a}
   .num{font-variant-numeric:tabular-nums}
   .tabbtn{border:1px solid #e2e8f0;background:#fff;color:#334155;border-radius:10px;padding:5px 12px;font-size:12px;font-weight:800}
   .tabbtn.on{background:#0f766e;border-color:#0f766e;color:#fff}
-  table.rtable{display:table;width:100%;border-collapse:collapse;font-size:11.5px;table-layout:fixed}
-  table.rtable th{background:#f0fdfa;color:#115e59;font-size:8.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;padding:5px 6px;border-bottom:1px solid #99f6e4;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  table.rtable td{padding:4px 6px;border-bottom:1px solid #f1f5f9;vertical-align:top;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  table.rtable tbody tr:nth-child(even){background:#fcfefe}
-  table.rtable tbody tr:hover{background:#f0fdfa}
-  table.rtable tfoot td{background:#f8fafc;font-weight:800;border-top:1px solid #cbd5e1}
-  table.rtable th.r,table.rtable td.r{text-align:right}
-  table.rtable th.c,table.rtable td.c{text-align:center}
-  table.rtable td.r,table.rtable th.r{padding-right:10px}
-  table.rtable td:last-child,table.rtable th:last-child{padding-right:10px}
-  table.rtable td.num{font-variant-numeric:tabular-nums}
-  .blockwrap{border:1px solid #ccfbf1;border-radius:10px;overflow:hidden;background:#fff}
-  .blockhead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;background:#f0fdfa;border-bottom:1px solid #ccfbf1}
+  /* table + block chrome come from ../shared/kit.css (.k-table / .k-block); palette: */
+  :root{--k-accent:#0f766e;--k-accent-soft:#f0fdfa;--k-line:#ccfbf1;--k-ink:#115e59;--k-muted:#64748b}
 </style>
 </head>
 <body class="p-3">
@@ -79,107 +70,16 @@
    ============================================================ */
 grist.ready({ requiredAccess: 'read table' });
 
-var T={}, FULL={};
-var me={ userId:null, email:null };
-var CAP={}, ROLE='';
+/* T · FULL · me · CAP · ROLE and the generic helpers come from ../shared/kit.js */
 var TAB='sales';
 var FROM=null, TO=null;
 
-/* ---------- tiny helpers ---------- */
-function $(id){ return document.getElementById(id); }
-function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
-function q(v){ return (v==null||isNaN(v))?0:Number(v); }
-function may(cap){ return !!CAP[cap]; }
-function msg(text, kind){
-  var t=$('toast'); if(!t) return;
-  t.textContent=text; t.style.background = kind==='err' ? '#fee2e2' : (kind==='ok' ? '#dcfce7' : '#e2e8f0');
-  t.style.color      = kind==='err' ? '#991b1b' : (kind==='ok' ? '#166534' : '#334155');
-  t.classList.remove('hidden');
-  clearTimeout(msg._t); msg._t=setTimeout(function(){ t.classList.add('hidden'); }, 4000);
-}
-function fmtM(v, sym){
-  sym = sym||'Rp';
-  var dec = (sym==='Rp'||/Rp/.test(sym)) ? 0 : 2;
-  var n = Number(v)||0;
-  return n.toLocaleString('en-US',{minimumFractionDigits:dec, maximumFractionDigits:dec});
-}
-function fmtq(v){ var n=Number(v)||0;
-  var s=(Math.round(n*1000)/1000).toLocaleString('en-US',{maximumFractionDigits:3});
-  return s; }
-function pct(v){ return (Number(v)||0).toFixed(1)+'%'; }
-function fmtDate(ts){ if(ts==null) return ''; var d=new Date(Number(ts)*1000);
-  var m=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()];
-  return d.getDate().toString().padStart(2,'0')+' '+m+' '+d.getFullYear(); }
-function dateStr(ts){ if(ts==null) return ''; var d=new Date(Number(ts)*1000);
-  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
-function tsOf(str){ if(!str) return null; var p=str.split('-');
-  return Math.floor(new Date(Number(p[0]), Number(p[1])-1, Number(p[2]), 0,0,0).getTime()/1000); }
-function ym(ts){ if(ts==null) return ''; var d=new Date(Number(ts)*1000);
-  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
-var MON={'01':'Jan','02':'Feb','03':'Mar','04':'Apr','05':'May','06':'Jun','07':'Jul','08':'Aug','09':'Sep','10':'Oct','11':'Nov','12':'Dec'};
-function ymLabel(k){ if(!k) return '—'; var p=String(k).split('-'); return (MON[p[1]]||p[1])+' '+p[0]; }
-function inRange(ts){ if(ts==null) return false;
+/* the date range is widget state, so its test stays here */
+function inRange(ts){
+  if(ts==null) return false;
   if(FROM!=null && Number(ts)<FROM) return false;
   if(TO!=null && Number(ts)>TO+86399) return false;
-  return true; }
-
-/* ---------- data ---------- */
-async function ensureTable(tid){
-  if(FULL[tid]) return FULL[tid];
-  try{
-    var cols=await grist.docApi.fetchTable(tid);
-    if(cols && cols.id){ for(var k in cols) if(!cols[k]) cols[k]=[]; FULL[tid]=cols; T[tid]=cols; return cols; }
-  }catch(e){ /* empty */ }
-  FULL[tid]={ id:[] }; T[tid]=FULL[tid];
-  return FULL[tid];
-}
-function col(tbl, name){ var t=T[tbl]; return t && t[name] ? t[name] : []; }
-function rowOf(tbl, id){ var t=T[tbl]; return t ? t.id.indexOf(id) : -1; }
-
-function custName(id){ var t=T['CUSTOMERS'], i=t?t.id.indexOf(id):-1; return i<0?'':(t.Full_Name[i]||('#'+id)); }
-function vendName(id){ var t=T['VENDORS'], i=t?t.id.indexOf(id):-1; return i<0?'':(t.Vendor_Name[i]||t.Vendor_Name_zh[i]||('#'+id)); }
-function cargoName(id){ var t=T['CARGOS'], i=t?t.id.indexOf(id):-1; return i<0?'':(t.Name[i]||t.Name_zh[i]||('#'+id)); }
-function curName(id){ var t=T['CURRENCIES'], i=t?t.id.indexOf(id):-1; return i<0?'':(t.Name[i]||''); }
-function curSym(id){ var t=T['CURRENCIES'], i=t?t.id.indexOf(id):-1; return i<0?'':(t.Symbol[i]||''); }
-function curSymByName(name){ var t=T['CURRENCIES']; if(!t||!name) return '';
-  for(var i=0;i<t.id.length;i++) if(String(t.Name[i]).toUpperCase()===String(name).toUpperCase()) return t.Symbol[i]||'';
-  return ''; }
-function refIds(cell){ if(cell==null) return [];
-  if(Array.isArray(cell)){ var out=[]; for(var i=0;i<cell.length;i++){ var v=cell[i];
-    if(typeof v==='number') out.push(v); } return out; }
-  if(cell.rowIds) return cell.rowIds.map(Number);
-  return []; }
-
-/* ---------- identity / role (same rules as the other workbenches) ---------- */
-function b64url(s){ s=s.replace(/-/g,'+').replace(/_/g,'/'); var b=atob(s),o='';
-  for(var i=0;i<b.length;i++) o+='%'+('00'+b.charCodeAt(i).toString(16)).slice(-2); return decodeURIComponent(o); }
-async function identity(){
-  try{ var i=await grist.docApi.getAccessToken({readOnly:true});
-    var p=JSON.parse(b64url(i.token.split('.')[1]));
-    me.userId = p.userId!=null?Number(p.userId):null; me.email = p.email||null;
-  }catch(e){ me.userId=null; }
-}
-async function loadRole(){
-  var keys=['see_ven_cost','see_cus_price','see_margin','see_cargo_price','can_edit_sales','can_edit_purchase',
-            'can_edit_cargo','can_edit_finance','can_edit_warehouse','can_post','can_approve',
-            'see_cargo_cus_price','see_cargo_ven_cost','can_edit_cargo_sales','can_edit_cargo_purchase',
-            'can_edit_cargo_packing','can_post_cargo'];
-  keys.forEach(function(k){ CAP[k]=false; }); ROLE='';
-  try{
-    var roles=T['ROLES'], mem=T['TEAM_MEMBERS'], rel=T['TEAM_ROLE_MEMBERS'];
-    var mi=-1;
-    for(var i=0;i<mem.id.length;i++){ if(me.userId && mem.User_Id[i]===me.userId){ mi=i; break; } }
-    if(mi<0 || !mem.Active || !mem.Active[mi]){ ROLE='VIEWER'; return; }
-    var mine={};
-    for(var j=0;j<rel.id.length;j++) if(rel.Member[j]===mem.id[mi] && (!rel.Active || rel.Active[j]===1)) mine[rel.Role[j]]=1;
-    var names=[];
-    for(var k=0;k<roles.id.length;k++){
-      if(!mine[roles.id[k]]) continue;
-      names.push(roles.Role[k]||'');
-      for(var c=0;c<keys.length;c++) if(roles[keys[c]] && roles[keys[c]][k]===1) CAP[keys[c]]=true;
-    }
-    ROLE = names.join(', ') || 'VIEWER';
-  }catch(e){ ROLE='VIEWER'; }
+  return true;
 }
 
 /* ---------- block model ---------- */
@@ -212,9 +112,9 @@ function renderTable(b){
   var wsum=b.cols.reduce(function(a,c){ return a+(c.w||Math.round(100/b.cols.length)); },0)||1;
   var widths=b.cols.map(function(c){ var p=100*(c.w||Math.round(100/b.cols.length))/wsum;
     return '<col style="width:'+p.toFixed(3)+'%">'; }).join('');
-  var h='<div class="blockwrap"><div class="blockhead"><span class="text-[11px] font-extrabold uppercase tracking-wide" style="color:#115e59">'+esc(b.title)+'</span>'+
-        (b.note?'<span class="text-[9.5px] font-bold" style="color:#64748b">'+esc(b.note)+'</span>':'')+'</div>'+
-        '<table class="rtable" style="width:100%"><colgroup>'+widths+'</colgroup><thead><tr>'+
+  var h='<div class="k-block"><div class="k-block-head"><span class="k-block-title">'+esc(b.title)+'</span>'+
+        (b.note?'<span class="k-block-note">'+esc(b.note)+'</span>':'')+'</div>'+
+        '<table class="k-table" style="width:100%"><colgroup>'+widths+'</colgroup><thead><tr>'+
         b.cols.map(function(c){ return '<th class="'+(c.align==='r'?'r':(c.align==='c'?'c':''))+'" style="'+alignStyle(c)+'">'+esc(c.label)+'</th>'; }).join('')+
         '</tr></thead><tbody>';
   if(!b.rows.length){
@@ -268,27 +168,6 @@ function csvOf(blocks){
   });
   return out.join('\n');
 }
-function downloadCsv(name, text){
-  var blob=new Blob([text],{type:'text/csv;charset=utf-8'});
-  var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name;
-  document.body.appendChild(a); a.click(); setTimeout(function(){ a.remove(); URL.revokeObjectURL(a.href); }, 500);
-}
-function printDoc(title, html){
-  var w=window.open('','_blank'); if(!w){ msg('popup blocked','err'); return; }
-  var css="*{box-sizing:border-box}body{font-family:ui-sans-serif,system-ui,sans-serif;color:#0f172a;background:#fff;padding:10px;font-size:10px;margin:0}"+
-    "h1{font-size:15px;margin:0 0 2px}.sub{font-size:9px;color:#64748b;font-weight:700;margin-bottom:8px}"+
-    ".kpi{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}"+
-    ".kpi div{border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px}.kpi b{display:block;font-size:12px}"+
-    "table{width:100%;border-collapse:collapse;margin-bottom:9px}th{background:#e6fffb;color:#115e59;font-size:8px;text-transform:uppercase;letter-spacing:.04em;text-align:left;padding:3px 5px;border-bottom:1px solid #99f6e4}"+
-    "td{padding:3px 5px;border-bottom:1px solid #eef2f7}td.r,th.r{text-align:right}td.c,th.c{text-align:center}tfoot td{background:#f8fafc;font-weight:800;border-top:1px solid #94a3b8}"+
-    "@page{size:A4 landscape;margin:8mm}@media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}";
-  w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+esc(title)+
-    '</title><style>'+css+'</style></head><body><h1>'+esc(title)+'</h1><div class="sub">'+
-    esc($('rangeChip').textContent||'')+' · posted documents only · printed '+esc(fmtDate(Date.now()/1000))+
-    '</div>'+html+'<scr'+'ipt>window.onload=function(){setTimeout(function(){window.print();},300);};</scr'+'ipt></body></html>');
-  w.document.close();
-}
-
 /* ============================================================
    TAB 1 — SALES (IDR book)
    ============================================================ */
@@ -772,19 +651,6 @@ function setRange(from,to){ FROM=from; TO=to;
   if($('from')){ $('from').value = from?dateStr(from):''; markDate('from', true); }
   if($('to')){   $('to').value   = to?dateStr(to):''; markDate('to', true); }
 }
-// YYYY-MM-DD only — the native date input shows the browser locale, so it is only a picker
-function parseYmd(str){
-  var v=String(str||'').trim();
-  if(!v) return null;                                  // empty = no bound
-  var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
-  if(!m) return undefined;                             // invalid
-  var y=+m[1], mo=+m[2], d=+m[3];
-  if(mo<1||mo>12||d<1||d>31) return undefined;
-  var t=tsOf(v);
-  var back=dateStr(t);
-  if(back!==v) return undefined;                       // catches 2026-02-31 etc.
-  return t;
-}
 function markDate(id, ok){
   var el=$(id); if(!el) return;
   el.style.borderColor = ok===false ? '#dc2626' : '#99f6e4';
@@ -800,84 +666,6 @@ function applyDate(id){
   if(FROM!=null && TO!=null && FROM>TO){ msg('from is after to','err'); }
   paint();
 }
-/* ---- popup calendar (same implementation as the workbenches; no native picker) ---- */
-var MONTH3=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-var CAL=null;
-function closeCal(){ if(CAL){ try{ CAL.remove(); }catch(e){} CAL=null; document.removeEventListener('mousedown', calOut, true); } }
-function calOut(e){ if(CAL && !CAL.contains(e.target)) closeCal(); }
-function openCal(btn, target){
-  closeCal();
-  var cur = parseYmd(target.value);
-  if(cur===undefined || cur===null) cur = Math.floor(Date.now()/1000);
-  var selDate=new Date(cur*1000), viewY=selDate.getFullYear(), viewM=selDate.getMonth();
-  var box=document.createElement('div');
-  box.style.cssText='position:fixed;z-index:99999;background:#fff;border:1px solid #99f6e4;border-radius:12px;'+
-    'box-shadow:0 12px 28px rgba(19,78,74,.20);padding:10px;width:238px;font-size:12px;font-family:inherit';
-  function pad(x){ return String(x).padStart(2,'0'); }
-  function render(){
-    var first=new Date(viewY,viewM,1);
-    var startDow=(first.getDay()+6)%7;                    // Monday first
-    var days=new Date(viewY,viewM+1,0).getDate();
-    var nav='display:inline-flex;align-items:center;justify-content:center;height:22px;width:22px;border-radius:6px;'+
-            'border:1px solid #ccfbf1;background:#f0fdfa;color:#0f766e;font-weight:800;cursor:pointer';
-    var h='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">'+
-      '<button type="button" data-nav="-1" style="'+nav+'">‹</button>'+
-      '<b style="color:#115e59;font-size:12px">'+MONTH3[viewM]+' '+viewY+'</b>'+
-      '<button type="button" data-nav="1" style="'+nav+'">›</button></div>'+
-      '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;color:#14b8a6;'+
-      'font-size:8.5px;font-weight:800;letter-spacing:.04em;margin-bottom:3px">'+
-      ['Mo','Tu','We','Th','Fr','Sa','Su'].map(function(x){ return '<div>'+x+'</div>'; }).join('')+'</div>'+
-      '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px">';
-    for(var i=0;i<startDow;i++) h+='<div></div>';
-    for(var day=1;day<=days;day++){
-      var isSel=(selDate.getFullYear()===viewY && selDate.getMonth()===viewM && selDate.getDate()===day);
-      h+='<button type="button" data-day="'+day+'" style="padding:4px 0;border:none;border-radius:6px;cursor:pointer;'+
-         'font-weight:700;font-size:11px;color:'+(isSel?'#fff':'#115e59')+';background:'+(isSel?'#0f766e':'transparent')+'">'+day+'</button>';
-    }
-    h+='</div><div style="display:flex;justify-content:space-between;gap:6px;margin-top:8px">'+
-      '<button type="button" data-today="1" style="flex:1;font-size:10px;font-weight:800;color:#0f766e;background:#f0fdfa;'+
-      'border:1px solid #ccfbf1;border-radius:6px;padding:4px 0;cursor:pointer">Today</button>'+
-      '<button type="button" data-clear="1" style="flex:1;font-size:10px;font-weight:800;color:#64748b;background:#fff;'+
-      'border:1px solid #e2e8f0;border-radius:6px;padding:4px 0;cursor:pointer">Clear</button></div>';
-    box.innerHTML=h;
-    Array.prototype.forEach.call(box.querySelectorAll('[data-nav]'), function(b){
-      b.onclick=function(){ viewM+=Number(b.getAttribute('data-nav'));
-        if(viewM<0){ viewM=11; viewY--; } if(viewM>11){ viewM=0; viewY++; } render(); };
-    });
-    Array.prototype.forEach.call(box.querySelectorAll('[data-day]'), function(b){
-      b.onclick=function(){
-        var dd=Number(b.getAttribute('data-day')), dt=new Date(viewY,viewM,dd);
-        target.value=dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate());
-        target.dispatchEvent(new Event('change'));
-        closeCal();
-      };
-    });
-    var tb=box.querySelector('[data-today]');
-    if(tb) tb.onclick=function(){ var d0=new Date();
-      target.value=d0.getFullYear()+'-'+pad(d0.getMonth()+1)+'-'+pad(d0.getDate());
-      target.dispatchEvent(new Event('change')); closeCal(); };
-    var cb=box.querySelector('[data-clear]');
-    if(cb) cb.onclick=function(){ target.value=''; target.dispatchEvent(new Event('change')); closeCal(); };
-  }
-  render();
-  document.body.appendChild(box);
-  var r=btn.getBoundingClientRect();
-  var left=Math.min(r.left, (window.innerWidth||900)-250);
-  var top=r.bottom+4;
-  box.style.left=Math.max(6,left)+'px';
-  box.style.top=top+'px';
-  if(top+box.offsetHeight > (window.innerHeight||600)-8) box.style.top=Math.max(6, r.top-box.offsetHeight-4)+'px';
-  CAL=box;
-  setTimeout(function(){ document.addEventListener('mousedown', calOut, true); }, 0);
-}
-function wireDatePickers(){
-  Array.prototype.forEach.call(document.querySelectorAll('button[data-cal]'), function(b){
-    var target=document.getElementById(b.getAttribute('data-cal'));
-    if(!target) return;
-    b.onclick=function(ev){ ev.preventDefault(); if(target.disabled) return; openCal(b, target); };
-  });
-}
-
 /* ---------- boot ---------- */
 (async function(){
   $('busy').textContent='loading…';
@@ -931,7 +719,7 @@ function wireDatePickers(){
         return '<td class="'+(c.align==='r'?'r':(c.align==='c'?'c':''))+'">'+esc(txt)+'</td>'; }).join('')+'</tr></tfoot>'; }
       return '<h1 style="font-size:11px;margin:8px 0 3px">'+esc(b.title)+'</h1>'+t+'</table>';
     }).join('');
-    printDoc('REPORTS · '+TAB.toUpperCase(), html);
+    printDoc('REPORTS · '+TAB.toUpperCase(), html, ($('rangeChip').textContent||'')+' · posted documents only');
   };
   Array.prototype.forEach.call(document.querySelectorAll('[data-tab]'), function(b){
     b.onclick=function(){ TAB=b.getAttribute('data-tab'); paint(); };

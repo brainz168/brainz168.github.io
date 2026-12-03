@@ -1,0 +1,90 @@
+/* =====================================================================
+   widget kit — structural styles only
+   ---------------------------------------------------------------------
+   Everything here is driven by CSS variables, so a widget changes its
+   whole palette without touching this file:
+
+     :root{
+       --k-accent:#0f766e;        // primary (buttons, selected day, totals)
+       --k-accent-soft:#f0fdfa;   // tints (table head, chips)
+       --k-line:#ccfbf1;          // borders
+       --k-ink:#115e59;           // headings / strong text
+       --k-muted:#64748b;
+       --k-radius:10px;
+     }
+
+   Opt out entirely (a workbench that wants a totally different look):
+   simply do not link this file — kit.js is behaviour only.
+   ===================================================================== */
+:root{
+  --k-accent:#0f766e;
+  --k-accent-soft:#f0fdfa;
+  --k-line:#ccfbf1;
+  --k-ink:#115e59;
+  --k-muted:#64748b;
+  --k-radius:10px;
+}
+
+/* ---------- data table ---------- */
+.k-table{display:table;width:100%;border-collapse:collapse;font-size:11.5px;table-layout:fixed}
+.k-table th{
+  background:var(--k-accent-soft);color:var(--k-ink);
+  font-size:8.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;
+  padding:5px 6px;border-bottom:1px solid var(--k-line);
+  text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.k-table td{
+  padding:4px 6px;border-bottom:1px solid #f1f5f9;vertical-align:top;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.k-table tbody tr:nth-child(even){background:#fcfefe}
+.k-table tbody tr:hover{background:var(--k-accent-soft)}
+.k-table tfoot td{background:#f8fafc;font-weight:800;border-top:1px solid #cbd5e1}
+/* alignment helpers (specificity kept above the th/td defaults on purpose) */
+.k-table th.r,.k-table td.r{text-align:right;padding-right:10px}
+.k-table th.c,.k-table td.c{text-align:center}
+.k-table td.num,.k-table th.num{font-variant-numeric:tabular-nums}
+.k-table td:last-child,.k-table th:last-child{padding-right:10px}
+
+/* ---------- block wrapper used by report-style widgets ---------- */
+.k-block{border:1px solid var(--k-line);border-radius:var(--k-radius);overflow:hidden;background:#fff}
+.k-block-head{
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  padding:6px 10px;background:var(--k-accent-soft);border-bottom:1px solid var(--k-line);
+}
+.k-block-title{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;color:var(--k-ink)}
+.k-block-note{font-size:9.5px;font-weight:700;color:var(--k-muted)}
+
+/* ---------- kpi strip ---------- */
+.k-kpi{border:1px solid var(--k-line);background:var(--k-accent-soft);border-radius:12px;padding:10px}
+.k-kpi-label{font-size:9px;font-weight:800;text-transform:uppercase;color:var(--k-accent)}
+.k-kpi-value{font-size:15px;font-weight:800;color:#134e4a;font-variant-numeric:tabular-nums}
+.k-kpi-sub{font-size:9.5px;font-weight:700;color:var(--k-muted)}
+
+/* ---------- date field ---------- */
+.k-date{display:inline-flex;align-items:center}
+.k-date input{
+  width:104px;border:1px solid var(--k-line);border-radius:6px 0 0 6px;
+  padding:3px 6px;font-size:11px;font-weight:700;font-family:ui-monospace,Menlo,monospace;
+}
+.k-date button{
+  border:1px solid var(--k-line);border-left:0;border-radius:0 6px 6px 0;
+  padding:3px 6px;font-size:11px;background:#fff;cursor:pointer;
+}
+.k-date button:hover{background:var(--k-accent-soft)}
+
+/* ---------- toast (kit.msg creates #toast if missing) ---------- */
+#toast{
+  position:fixed;z-index:99998;bottom:14px;right:14px;padding:8px 12px;border-radius:10px;
+  font-size:12px;font-weight:800;box-shadow:0 8px 24px rgba(15,23,42,.18);display:none;max-width:70vw;
+}
+
+/* ---------- print ---------- */
+@media print{
+  .no-print{display:none !important}
+  body{background:#fff}
+  .k-table{break-inside:auto}
+  .k-table tr{break-inside:avoid;page-break-inside:avoid}
+  .k-table thead{display:table-header-group}
+  .k-table tfoot{display:table-footer-group}
+}
