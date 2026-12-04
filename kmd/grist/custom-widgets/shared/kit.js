@@ -253,6 +253,11 @@ async function loadRole(){
     var roles=await ensureTable('ROLES'), mem=await ensureTable('TEAM_MEMBERS'), rel=await ensureTable('TEAM_ROLE_MEMBERS');
     var mi=-1;
     for(var i=0;i<mem.id.length;i++) if(me.userId && mem.User_Id[i]===me.userId){ mi=i; break; }
+    if(mi<0 && me.email){                       // fallback: the email on the session token
+      var want=String(me.email).trim().toLowerCase();
+      for(var e2=0;e2<mem.id.length;e2++)
+        if(String(mem.Email&&mem.Email[e2]||'').trim().toLowerCase()===want){ mi=e2; break; }
+    }
     if(mi<0 || !mem.Active || !mem.Active[mi]){ ROLE='VIEWER'; return; }
     var mine={};
     for(var j=0;j<rel.id.length;j++)
