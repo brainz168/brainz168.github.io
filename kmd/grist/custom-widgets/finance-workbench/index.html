@@ -160,7 +160,7 @@ input[type=number]{-moz-appearance:textfield}
   </div>
 
   <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
-  <script src="../shared/kit.js?v=11"></script>
+  <script src="../shared/kit.js?v=16"></script>
   <link rel="stylesheet" href="../shared/kit.css?v=1">
   <script>
     // required before any docApi call (fetchTable returns nothing until this resolves)
@@ -2627,7 +2627,7 @@ input[type=number]{-moz-appearance:textfield}
       T['TEAM_MEMBERS']=await ensureTable('TEAM_MEMBERS');
       T['TEAM_ROLE_MEMBERS']=await ensureTable('TEAM_ROLE_MEMBERS');
       await loadRole();
-      $('who').textContent=(me.userId!=null?'uid:'+me.userId:'anon')+' → '+(ROLE||'no role')+
+      $('who').textContent=whoLabel()+' → '+(ROLE||'no role')+
         ' · fin:'+(may('can_edit_finance')?1:0)+' post:'+(may('can_post')?1:0);
 
       Array.prototype.forEach.call(document.querySelectorAll('#tabBar .tabbtn'), function(b){

@@ -236,13 +236,42 @@ var CAP_KEYS = ['see_ven_cost','see_cus_price','see_margin','can_edit_sales',
   'can_edit_cargo_packing','can_post_cargo'];
 
 async function identity(){
+  me.userId = null; me.email = null; me.name = null; me.source = '';
+  /* 1) the plugin API may already expose the signed-in user */
+  try{
+    var u = (typeof grist !== 'undefined' && grist.user) ? grist.user : null;
+    if(u){
+      if(u.id!=null)    { me.userId = Number(u.id); }
+      if(u.email)       { me.email = u.email; }
+      if(u.name)        { me.name = u.name; }
+      if(u.access)      { me.access = u.access; }
+      if(me.userId!=null || me.email) me.source = 'grist.user';
+    }
+  }catch(e){}
+  /* 2) token claims — accept the alternative spellings Grist has used */
   try{
     var i = await grist.docApi.getAccessToken({readOnly:true});
     var p = JSON.parse(b64url(i.token.split('.')[1]));
-    me.userId = p.userId!=null ? Number(p.userId) : null;
-    me.docId  = p.docId || null;
-    me.email  = p.email || null;
-  }catch(e){ me.userId=null; }
+    me.docId = p.docId || me.docId || null;
+    if(me.userId==null){ var v = (p.userId!=null?p.userId:(p.id!=null?p.id:null)); if(v!=null) me.userId = Number(v); }
+    if(!me.email) me.email = p.email || p.userEmail || null;
+    if(!me.name)  me.name  = p.name  || p.userName  || null;
+    me.claims = Object.keys(p);
+    if(!me.source && (me.userId!=null || me.email)) me.source = 'token';
+  }catch(e){}
+}
+/* short label for the workbench header: who am I, and did we even get an identity? */
+function whoLabel(){
+  var who = me.userId!=null ? ('uid:'+me.userId) : (me.email || 'anon');
+  if(me.email && me.userId!=null) who += ' · '+me.email;
+  if(me.unlinked)  who += '  ·  NOT LINKED — send this id to your admin: uid:'+(me.userId!=null?me.userId:'?');
+  if(me.inactive)  who += '  ·  INACTIVE — ask your admin to activate this account';
+  try{
+    if(/[?&]debug=1/.test(location.search||'')){
+      who += '  [token: '+((me.claims&&me.claims.length)?me.claims.join(','):'none')+']';
+    }
+  }catch(e){}
+  return who;
 }
 function may(cap){ return !!CAP[cap]; }
 /* unknown user or missing Active flag → VIEWER (no capabilities) */
@@ -251,14 +280,19 @@ async function loadRole(){
   ROLE = '';
   try{
     var roles=await ensureTable('ROLES'), mem=await ensureTable('TEAM_MEMBERS'), rel=await ensureTable('TEAM_ROLE_MEMBERS');
+    /* email first — it is the same key the ACLs use (USER_CAPS.Email) and it never needs maintaining;
+       User_Id is only a fallback (and feeds AUDIT_LOG.User_Name for display) */
     var mi=-1;
-    for(var i=0;i<mem.id.length;i++) if(me.userId && mem.User_Id[i]===me.userId){ mi=i; break; }
-    if(mi<0 && me.email){                       // fallback: the email on the session token
+    if(me.email){
       var want=String(me.email).trim().toLowerCase();
       for(var e2=0;e2<mem.id.length;e2++)
         if(String(mem.Email&&mem.Email[e2]||'').trim().toLowerCase()===want){ mi=e2; break; }
     }
-    if(mi<0 || !mem.Active || !mem.Active[mi]){ ROLE='VIEWER'; return; }
+    if(mi<0 && me.userId){
+      for(var i=0;i<mem.id.length;i++) if(mem.User_Id[i]===me.userId){ mi=i; break; }
+    }
+    if(mi<0){ me.unlinked = true; ROLE='VIEWER'; return; }          // token id not in TEAM_MEMBERS
+    if(!mem.Active || !mem.Active[mi]){ me.inactive = true; ROLE='VIEWER'; return; }
     var mine={};
     for(var j=0;j<rel.id.length;j++)
       if(rel.Member[j]===mem.id[mi] && (!rel.Active || rel.Active[j]===1)) mine[rel.Role[j]]=1;
@@ -593,7 +627,7 @@ function wireDatePickers(){
 window.KIT = {
   version: KIT_VERSION,
   T:T, FULL:FULL, me:me, CAP:CAP, get ROLE(){ return ROLE; }, CAP_KEYS:CAP_KEYS,
-  $:$, esc:esc, q:q, msg:msg, may:may, identity:identity, loadRole:loadRole,
+  $:$, esc:esc, q:q, msg:msg, may:may, identity:identity, whoLabel:whoLabel, loadRole:loadRole,
   fmtM:fmtM, fmtq:fmtq, pct:pct,
   fmtDate:fmtDate, dateStr:dateStr, tsOf:tsOf, ym:ym, ymLabel:ymLabel,
   parseYmd:parseYmd, isoFromText:isoFromText, MON3:MON3,
@@ -610,7 +644,7 @@ window.KIT = {
 /* plain globals, so existing widget code keeps working unchanged */
 window.T=T; window.FULL=FULL; window.me=me; window.CAP=CAP;
 window.$=$; window.esc=esc; window.q=q; window.msg=msg; window.may=may;
-window.identity=identity; window.loadRole=loadRole;
+window.identity=identity; window.whoLabel=whoLabel; window.loadRole=loadRole;
 window.fmtM=fmtM; window.fmtq=fmtq; window.pct=pct;
 window.fmtDate=fmtDate; window.dateStr=dateStr; window.tsOf=tsOf;
 window.ym=ym; window.ymLabel=ymLabel; window.parseYmd=parseYmd; window.isoFromText=isoFromText;

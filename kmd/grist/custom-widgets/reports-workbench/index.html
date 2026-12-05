@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reports Workbench</title>
 <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
-<script src="../shared/kit.js?v=11"></script>
+<script src="../shared/kit.js?v=16"></script>
 <link rel="stylesheet" href="../shared/kit.css?v=1">
 <script src="https://cdn.tailwindcss.com"></script>
 <style>
@@ -677,7 +677,7 @@ function applyDate(id){
   for(var i=0;i<need.length;i++) await ensureTable(need[i]);
   await loadRole();
 
-  $('who').textContent = (me.email||('uid:'+me.userId))+' → '+ROLE;
+  $('who').textContent = whoLabel()+' → '+ROLE;
 
   var now=new Date();
   setRange(tsOf(now.getFullYear()+'-01-01'), tsOf(dateStr(now.getTime()/1000)));

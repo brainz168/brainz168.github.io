@@ -194,7 +194,7 @@ input[type=number]{-moz-appearance:textfield}</style>
 
   </form>
   <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
-  <script src="../shared/kit.js?v=11"></script>
+  <script src="../shared/kit.js?v=16"></script>
   <link rel="stylesheet" href="../shared/kit.css?v=1">
   <script>
     var T = {};            // table cache (column arrays)
@@ -2879,7 +2879,7 @@ input[type=number]{-moz-appearance:textfield}</style>
       await identity();
       await Promise.all([load('ROLES'), load('TEAM_MEMBERS'), load('TEAM_ROLE_MEMBERS')]);
       await loadRole();
-      $('who').textContent = (me.userId!==null?'uid:'+me.userId:'anon')+'  →  '+ROLE+'  ·  '+
+      $('who').textContent = whoLabel()+'  →  '+ROLE+'  ·  '+
         ['seeVen:'+(may('see_ven_cost')?1:0),'seeCus:'+(may('see_cus_price')?1:0),'editSales:'+(may('can_edit_sales')?1:0),'editPurch:'+(may('can_edit_purchase')?1:0)].join(' ');
       await refresh();
       setTab('order');

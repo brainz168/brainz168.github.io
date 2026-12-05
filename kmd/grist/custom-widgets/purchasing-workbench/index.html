@@ -119,7 +119,7 @@ input[type=number]{-moz-appearance:textfield}
   </div>
 
   <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
-  <script src="../shared/kit.js?v=11"></script>
+  <script src="../shared/kit.js?v=16"></script>
   <link rel="stylesheet" href="../shared/kit.css?v=1">
   <script>
     // ================== shared kit ==================
@@ -1228,7 +1228,7 @@ input[type=number]{-moz-appearance:textfield}
     (async function(){
       await identity();
       await loadRole();
-      $('who').textContent = (me.userId!=null?'uid:'+me.userId:'anon')+'  →  '+ROLE+
+      $('who').textContent = whoLabel()+'  →  '+ROLE+
         '  ·  ven:'+(may('see_ven_cost')?1:0)+' editPurch:'+(may('can_edit_purchase')?1:0);
       await refresh();
       setTab('po');

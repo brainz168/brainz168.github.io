@@ -104,7 +104,7 @@ input[type=number]{-moz-appearance:textfield}
   </div>
 
   <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
-  <script src="../shared/kit.js?v=11"></script>
+  <script src="../shared/kit.js?v=16"></script>
   <link rel="stylesheet" href="../shared/kit.css?v=1">
   <script>
     // ================== shared kit ==================
@@ -3006,7 +3006,7 @@ input[type=number]{-moz-appearance:textfield}
     (async function(){
       await identity();
       await loadRole();
-      $('who').textContent=(me.userId!=null?'uid:'+me.userId:'anon')+'  →  '+ROLE+
+      $('who').textContent=whoLabel()+'  →  '+ROLE+
         '  ·  cus:'+(may('see_cargo_cus_price')?1:0)+' ven:'+(may('see_cargo_ven_cost')?1:0)+
         ' sales:'+(may('can_edit_cargo_sales')?1:0)+' purch:'+(may('can_edit_cargo_purchase')?1:0)+
         ' pack:'+(may('can_edit_cargo_packing')?1:0)+' post:'+(may('can_post_cargo')?1:0);
