@@ -194,7 +194,7 @@ input[type=number]{-moz-appearance:textfield}</style>
 
   </form>
   <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
-  <script src="../shared/kit.js?v=16"></script>
+  <script src="../shared/kit.js?v=19"></script>
   <link rel="stylesheet" href="../shared/kit.css?v=1">
   <script>
     var T = {};            // table cache (column arrays)
@@ -1015,7 +1015,7 @@ input[type=number]{-moz-appearance:textfield}</style>
       var i=a.id.indexOf(id); return i<0?'':(a.Name[i]||a.Name_zh[i]||'');
     }
     async function postSO(){
-      if(!may('can_post')){ msg('no rights to post','err'); return; }
+      if(!may('can_post_sales')){ msg('no rights to post','err'); return; }
       await reloadOne('SALES_ORDERS');
       var f=T['SALES_ORDERS'], i=f.id.indexOf(so);
       var st=f.Status?f.Status[i]:'';
@@ -1924,7 +1924,7 @@ input[type=number]{-moz-appearance:textfield}</style>
       fillImages();
 
       var btn=$('btnPostSO');
-      var canPost = may('can_post');
+      var canPost = may('can_post_sales');
       var st = f.Status?f.Status[i]:'';
       btn.style.display = canPost ? '' : 'none';
       btn.disabled = (st!=='Draft') || nItems===0;

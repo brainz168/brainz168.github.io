@@ -231,7 +231,7 @@ function b64url(s){
   return decodeURIComponent(o);
 }
 var CAP_KEYS = ['see_ven_cost','see_cus_price','see_margin','can_edit_sales',
-  'can_edit_purchase','can_edit_finance','can_edit_warehouse','can_post','can_approve','is_admin',
+  'can_edit_purchase','can_edit_finance','can_edit_warehouse','can_post_sales','can_post_purchase','see_all_audit','is_admin',
   'see_cargo_cus_price','see_cargo_ven_cost','can_edit_cargo_sales','can_edit_cargo_purchase',
   'can_edit_cargo_packing','can_post_cargo'];
 
@@ -292,10 +292,10 @@ async function loadRole(){
       for(var i=0;i<mem.id.length;i++) if(mem.User_Id[i]===me.userId){ mi=i; break; }
     }
     if(mi<0){ me.unlinked = true; ROLE='VIEWER'; return; }          // token id not in TEAM_MEMBERS
-    if(!mem.Active || !mem.Active[mi]){ me.inactive = true; ROLE='VIEWER'; return; }
+    if(mem.Active[mi]===false || mem.Active[mi]==null || mem.Active[mi]===0){ me.inactive = true; ROLE='VIEWER'; return; }
     var mine={};
     for(var j=0;j<rel.id.length;j++)
-      if(rel.Member[j]===mem.id[mi] && (!rel.Active || rel.Active[j]===1)) mine[rel.Role[j]]=1;
+      if(rel.Member[j]===mem.id[mi] && rel.Active[j]!==false) mine[rel.Role[j]]=1;
     var names=[];
     for(var k=0;k<roles.id.length;k++){
       if(!mine[roles.id[k]]) continue;
